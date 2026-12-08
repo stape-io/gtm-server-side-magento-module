@@ -105,7 +105,8 @@ class OrderSaveCommitAfter implements ObserverInterface
     private function isWebhookAllowed(\Magento\Sales\Model\Order $order)
     {
         if (!$configState = $this->configProvider->getPurchaseWebhookOrderState($order->getStoreId())) {
-            return $order->dataHasChangedFor('total_paid') && $order->getTotalPaid() >= $order->getGrandTotal();
+            return $order->dataHasChangedFor('total_paid')
+                && round((float) $order->getTotalPaid(), 4) >= round((float) $order->getGrandTotal(), 4);
         }
 
         return $order->dataHasChangedFor('status') && $order->getStatus() === $configState;
