@@ -17,8 +17,8 @@ use Stape\Gtm\Block\Gtm;
 
 <?php if ($dataLayer && $block->isDataLayerEnabled()): ?>
     <?php
-    $extraData = $block->getExtraData() && $block->getExtraData()->getJson()
-        ? $block->getExtraData()->getJson() : '{}';
+    $extraData = $block->getExtraData();
+    $extraData = ($extraData ? $extraData->getJson() : '') ?: '{}';
     ?>
     <?php $js = <<<HERE
         import { Datalayer } from '{$escaper->escapeUrl($block->getViewFileUrl("Stape_Gtm::js/hyva/Datalayer.js"))}';
