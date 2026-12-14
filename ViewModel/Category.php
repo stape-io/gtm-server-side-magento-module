@@ -42,6 +42,11 @@ class Category extends DatalayerAbstract implements ArgumentInterface
     private $catalogPrice;
 
     /**
+     * @var \Magento\Catalog\Model\ResourceModel\Product\Collection|null $productCollection
+     */
+    private $productCollection;
+
+    /**
      * Define class dependencies
      *
      * @param Json $json
@@ -118,7 +123,11 @@ class Category extends DatalayerAbstract implements ArgumentInterface
      */
     public function getProductCollection()
     {
-        return $this->prepareCollection();
+        if ($this->productCollection === null) {
+            $this->productCollection = $this->prepareCollection();
+        }
+
+        return $this->productCollection;
     }
 
     /**
