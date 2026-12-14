@@ -96,8 +96,6 @@ class Category extends DatalayerAbstract implements ArgumentInterface
 
         $toolbar = $productList->getToolbarBlock();
         $toolbar->setCollection($collection);
-        $collection->setPageSize($this->configProvider->getCollectionSize());
-        $collection->setCurPage(1);
         try {
             $this->eventManager->dispatch(
                 'catalog_block_product_list_collection',
@@ -108,7 +106,27 @@ class Category extends DatalayerAbstract implements ArgumentInterface
             // phpcs:enable
         }
 
+        $this->applyCollectionSizeLimit($collection);
+
         return $collection;
+    }
+
+    /**
+     * Keep only the first products of the listed page, up to the configured collection size
+     *
+     * @param \Magento\Catalog\Model\ResourceModel\Product\Collection $collection
+     * @return void
+     */
+    private function applyCollectionSizeLimit($collection)
+    {
+        $limit = $this->configProvider->getCollectionSize();
+        if ($limit <= 0) {
+            return;
+        }
+
+        foreach (array_slice($collection->getItems(), $limit, null, true) as $id => $product) {
+            $collection->removeItemByKey($id);
+        }
     }
 
     /**
