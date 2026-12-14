@@ -82,6 +82,7 @@ class EventItemsMapper
         $items = [];
         $index = 0;
         $imageBuilder = $this->context->getImageBuilder();
+        $this->categoryResolver->preload($itemList);
 
         /** @var \Magento\Catalog\Model\Product $product */
         foreach ($itemList as $product) {
