@@ -131,6 +131,19 @@ class Category extends DatalayerAbstract implements ArgumentInterface
     }
 
     /**
+     * Retrieve the listed products, up to the configured collection size
+     *
+     * @return \Magento\Catalog\Model\Product[]
+     */
+    public function getProducts()
+    {
+        $products = array_values($this->getProductCollection()->getItems());
+        $limit = $this->configProvider->getCollectionSize();
+
+        return $limit > 0 ? array_slice($products, 0, $limit) : $products;
+    }
+
+    /**
      * Retrieve category name
      *
      * @return string
@@ -151,11 +164,9 @@ class Category extends DatalayerAbstract implements ArgumentInterface
      */
     public function prepareItems()
     {
-        $collection = $this->getProductCollection();
         $items = [];
         $index = 0;
-        /** @var \Magento\Catalog\Model\Product $product */
-        foreach ($collection as $product) {
+        foreach ($this->getProducts() as $product) {
             $items[] = [
                 'item_name' => $product->getName(),
                 'item_id' => $product->getId(),

@@ -79,13 +79,12 @@ class ExtraData implements ArgumentInterface, DatalayerInterface
      */
     public function getEventData()
     {
-        $collection = $this->categoryViewModel->getProductCollection();
         return [
             'currency' => $this->currencyResolver->codeForStore(),
             'lists' => [
                 [
                     'item_list_name' => $this->getListName(),
-                    'items' => $this->mapper->toEventItems($collection)
+                    'items' => $this->mapper->toEventItems($this->categoryViewModel->getProducts())
                 ]
             ]
         ];
