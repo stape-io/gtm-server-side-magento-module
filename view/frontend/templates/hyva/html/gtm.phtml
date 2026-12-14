@@ -9,11 +9,6 @@ use Stape\Gtm\Block\Gtm;
  */
 ?>
 <?php $dataLayer = $block->getDataLayer(); ?>
-<?php if (!empty($block->getContainerId())): ?>
-    <?= $block->getGtmSnippetHtml() ?>
-<?php endif; ?>
-
-<?php $dataLayer = $block->getDataLayer(); ?>
 
 <?php if ($dataLayer && $block->isDataLayerEnabled()): ?>
     <?php
