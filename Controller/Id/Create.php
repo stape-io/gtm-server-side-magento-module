@@ -13,7 +13,7 @@ use Stape\Gtm\Model\ConfigProvider;
 use Stape\Gtm\Model\SbpCookie;
 
 /**
- * Gives the visitor an _sbp cookie once the browser reports marketing consent
+ * Gives the visitor an _sbp cookie when the page asks for it: after marketing consent, or without any consent signal
  */
 class Create extends Action implements HttpPostActionInterface, CsrfAwareActionInterface
 {
