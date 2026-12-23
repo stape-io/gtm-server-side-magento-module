@@ -19,6 +19,7 @@ use Magento\Framework\Session\Config\ConfigInterface as SessionConfig;
 use Magento\Framework\Stdlib\Cookie\CookieReaderInterface;
 use Magento\Framework\Stdlib\StringUtils;
 use Magento\Store\Model\StoreManagerInterface;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\UriFactoryInterface;
 use Psr\Log\LoggerInterface;
@@ -169,14 +170,9 @@ class CspObserverPluginTest extends TestCase
         );
     }
 
-    /**
-     * Mock a factory that Magento generates and that may not exist yet
-     *
-     * @param string $className
-     * @return \PHPUnit\Framework\MockObject\MockObject
-     */
-    private function mockGenerated(string $className)
+    private function mockGenerated(string $className): MockObject
     {
+        // createMock() rejects a factory class that Magento has not generated yet
         return $this->getMockBuilder($className)->disableOriginalConstructor()->getMock();
     }
 }
