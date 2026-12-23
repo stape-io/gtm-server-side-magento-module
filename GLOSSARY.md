@@ -32,6 +32,8 @@ _Avoid_: custom GTM loader, loader (for the identifier)
 The Stape power-up that restores a visitor's tracking cookies when the browser cuts their lifetime short, using the ID the store keeps in the first-party `_sbp` cookie.
 _Avoid_: keep cookie
 
+### Settings
+
 **Wait for marketing consent**:
-The setting that makes the module set `_sbp` only after the visitor grants marketing consent, instead of on every storefront response.
+The setting that stops storefront responses from setting `_sbp`; the page asks for the cookie once the visitor grants marketing consent, or when the page gives no consent signal at all.
 _Avoid_: Consent Mode setting, Cookie Restriction Mode

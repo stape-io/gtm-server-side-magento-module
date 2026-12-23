@@ -34,7 +34,8 @@ Preconditions:
 - **Custom domain / Custom Loader / Cookie Keeper.** Change the fields on the settings page
   (`node $V/drive.mjs admin admin/admin/system_config/edit/section/stape_gtm/ --out "$DIR"` shows it;
   a scratch script fills `Custom Domain` with `https://sgtm.example.test` and saves), then capture
-  `/` again: `scripts.json` shows the request to the custom domain, `cookies.json` the `_sbp` cookie.
+  `/` again: `scripts.json` shows the request to the custom domain. With Cookie Keeper on,
+  `curl -s -o /dev/null -D - http://localhost:<port>/ | grep -i '^set-cookie: _sbp'` shows the cookie.
   Restore the fields to empty / No afterwards.
 - **Wait for marketing consent.** On the settings page fill `Custom Loader` with `abcdefgh`, press
   Tab, set **Cookie Keeper** and **Wait for marketing consent** to Yes, save. With
@@ -50,8 +51,8 @@ Preconditions:
   - Restore Custom Loader to empty and both fields to No.
 - **Module off.** Set **Active** to No on the settings page and capture `/`: no `gtm.js` request,
   no `Stape_Gtm/js/datalayer` in the page.
-- **Proof** is `scripts.json` (the loader URL requested) plus `cookies.json` for Cookie Keeper and
-  the screenshot of the saved settings page.
+- **Proof** is `scripts.json` (the loader URL requested) plus the `Set-Cookie: _sbp` header for Cookie
+  Keeper and the screenshot of the saved settings page.
 
 ## Gotchas
 
