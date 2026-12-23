@@ -43,7 +43,6 @@ function installRecorder() {
         }
         Object.defineProperty(value, '__verifyRecorded', { value: true });
         value.forEach(record);
-        // A plain property: a page script that wraps push calls this one through its wrapper.
         Object.defineProperty(value, 'push', {
             configurable: true,
             writable: true,

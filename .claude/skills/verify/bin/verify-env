@@ -10,7 +10,7 @@
 #   verify-env refresh              after editing module code: flush caches, generated code, static files
 #   verify-env magento <args>       bin/magento inside the store, e.g. config:show stape_gtm
 #   verify-env sql '<query>'        MySQL inside the store (database magento)
-#   verify-env phpunit [args]       the module's unit tests inside the store, e.g. --filter HttpPlugin
+#   verify-env phpunit [args]       the module's unit tests inside the store, e.g. --filter CspObserverPlugin
 #   verify-env sink [query]         what the webhook sink recorded, e.g. 'label=purchase'
 #   verify-env logs                 the store's Magento exception and system log tails
 #   verify-env evidence <label>     make and print a fresh evidence directory

@@ -7,8 +7,8 @@
 // --update granted|denied   the visitor's choice, sent once the page has loaded; with --tcf, made in the TCF banner
 // --sbp <value>             value of an `_sbp` the visitor already has
 // --gtm runs                gtm.js reports that Google Tag Manager runs (none: it is blocked)
-// --tcf open|silent         an IAB TCF banner without Consent Mode, waiting for the visitor or not reporting at all
-// --late page|next          a denying default that comes after the first report, on this page or on the next one
+// --tcf open|silent         an IAB TCF banner on the page, waiting for the visitor or not reporting at all
+// --late page|next          a denying default that comes after the first printed line, on this page or on the next one
 //
 // The store must have the base URL http://shop.example.localhost:<port>/ (features/gtm-loader.md):
 // browsers do not keep `_sbp` on plain localhost.
@@ -41,32 +41,32 @@ function parseArgs(argv) {
     return { target, ...options };
 }
 
-// Runs in the page.
-function pushConsent([command, state]) {
-    window.dataLayer = window.dataLayer || [];
-    (function () {
-        window.dataLayer.push(arguments);
-    })('consent', command, { ad_storage: state, ad_user_data: state, ad_personalization: state, analytics_storage: state });
-}
-
-// Runs in the page instead of gtm.js.
-function reportGtmRunning() {
-    window.google_tag_manager = {};
-    window.addEventListener('load', () => window.dataLayer.push({ event: 'gtm.load', at: Date.now() }));
-}
-
-// Runs in the page. The consent reader only ever calls `addEventListener`.
-function installTcfBanner(state) {
-    const listeners = [];
-    const report = (eventStatus, consents) => listeners.forEach((listener) => listener({ gdprApplies: true, eventStatus, purpose: { consents } }, true));
-    window.__tcfapi = (command, version, listener) => {
-        listeners.push(listener);
-        if (state === 'open') {
-            report('cmpuishown', {});
-        }
-    };
-    window.chooseInTcfBanner = (choice) => report('useractioncomplete', { 1: choice === 'granted' });
-}
+const inPage = {
+    pushConsent: ([command, state]) => {
+        window.dataLayer = window.dataLayer || [];
+        (function () {
+            window.dataLayer.push(arguments);
+        })('consent', command, { ad_storage: state, ad_user_data: state, ad_personalization: state, analytics_storage: state });
+    },
+    reportGtmRunning: () => {
+        window.google_tag_manager = {};
+        window.addEventListener('load', () => window.dataLayer.push({ event: 'gtm.load', at: Date.now() }));
+    },
+    installTcfBanner: (state) => {
+        const listeners = [];
+        const report = (eventStatus, consents) => listeners.forEach((listener) => listener({ gdprApplies: true, eventStatus, purpose: { consents } }, true));
+        window.__tcfapi = (command, version, listener) => {
+            if (command !== 'addEventListener') {
+                throw new Error(`The TCF stand-in does not know ${command}`);
+            }
+            listeners.push(listener);
+            if (state === 'open') {
+                report('cmpuishown', {});
+            }
+        };
+        window.chooseInTcfBanner = (choice) => report('useractioncomplete', { 1: choice === 'granted' });
+    },
+};
 
 const args = parseArgs(process.argv.slice(2));
 const { env, browser, context, page, pushes, scripts } = await open();
@@ -93,13 +93,13 @@ try {
         }
     });
     if (args.default) {
-        await context.addInitScript(pushConsent, ['default', args.default]);
+        await context.addInitScript(inPage.pushConsent, ['default', args.default]);
     }
     if (args.gtm) {
-        await context.route('https://www.googletagmanager.com/**', (route) => route.fulfill({ contentType: 'text/javascript', body: `(${reportGtmRunning})();` }));
+        await context.route('https://www.googletagmanager.com/**', (route) => route.fulfill({ contentType: 'text/javascript', body: `(${inPage.reportGtmRunning})();` }));
     }
     if (args.tcf) {
-        await context.addInitScript(installTcfBanner, args.tcf);
+        await context.addInitScript(inPage.installTcfBanner, args.tcf);
     }
     if (args.sbp) {
         await context.addCookies([{ name: '_sbp', value: args.sbp, domain: '.example.localhost', path: '/', secure: true }]);
@@ -109,19 +109,29 @@ try {
     await settle(page, 3000);
     const reader = (await answer.text()).includes('function stapeConsentReader');
     print(`page: ${page.url()} ${answer.status()}, consent reader ${reader ? 'printed' : 'not printed'}`);
-    await report(args.default ? `default ${args.default}` : args.tcf ? `TCF banner ${args.tcf}` : 'no consent signal');
+    if (args.default) {
+        await report(`default ${args.default}`);
+    } else if (args.tcf) {
+        await report(`TCF banner ${args.tcf}`);
+    } else {
+        await report('no consent signal');
+    }
     if (args.update) {
-        await (args.tcf ? page.evaluate((choice) => window.chooseInTcfBanner(choice), args.update) : page.evaluate(pushConsent, ['update', args.update]));
+        if (args.tcf) {
+            await page.evaluate((choice) => window.chooseInTcfBanner(choice), args.update);
+        } else {
+            await page.evaluate(inPage.pushConsent, ['update', args.update]);
+        }
         await page.waitForTimeout(3000);
         await report(`${args.tcf ? 'TCF banner' : 'update'} ${args.update}`);
     }
     if (args.late === 'page') {
-        await page.evaluate(pushConsent, ['default', 'denied']);
+        await page.evaluate(inPage.pushConsent, ['default', 'denied']);
         await page.waitForTimeout(3000);
         await report('default denied later on the page');
     }
     if (args.late === 'next') {
-        await context.addInitScript(pushConsent, ['default', 'denied']);
+        await context.addInitScript(inPage.pushConsent, ['default', 'denied']);
         await page.reload({ timeout: 180_000 });
         await settle(page, 3000);
         await report('default denied on the next page');

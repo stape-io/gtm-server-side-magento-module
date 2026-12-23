@@ -106,7 +106,8 @@ Everything goes under `.verify/runs/` (gitignored); `verify-env down` never touc
 - Capture the action and the resulting state: a capture before and after, plus the dataLayer pushes.
   A final screenshot alone proves nothing.
 - Check side effects next to what's visible: the sink's recorded request for a webhook,
-  `config:show` after a settings save, cookies for Cookie Keeper.
+  `config:show` after a settings save, the `Set-Cookie: _sbp` response header for Cookie Keeper
+  (browsers drop the cookie on `localhost`).
 - Assert whole events (the full push JSON): a field the module starts or stops sending is a
   behaviour change.
 - The only stand-ins: gtm.js answered empty (`consent.mjs --gtm runs`: with a script that only reports that

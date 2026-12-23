@@ -11,7 +11,8 @@ Loader reads to restore the visitor's identity in Safari.
 - `loader-default` snippet requesting `https://www.googletagmanager.com/gtm.js?id=<web GTM ID>`.
 - `loader-custom-domain` the same snippet, served from **Custom Domain**.
 - `loader-custom-loader` the Stape Custom Loader snippet (`<domain>/<identifier>.js?...`) when **Custom Loader** is set.
-- `cookie-keeper` the `_sbp` cookie set on storefront responses while Cookie Keeper is on; removed when it is turned off.
+- `cookie-keeper` the `_sbp` cookie set on storefront responses while Cookie Keeper is on and **Wait for marketing consent**
+  is No; removed when Cookie Keeper is turned off.
 - `cookie-keeper-consent` with **Wait for marketing consent** on, no storefront response sets `_sbp`;
   `POST /stape_keeper/id/create` sets it when the visitor has none. The page carries the consent reader,
   a script before the loader that sends this POST once `ad_storage` is granted, or when Google Tag Manager
@@ -22,7 +23,8 @@ Loader reads to restore the visitor's identity in Safari.
 ## How to get to it (user POV)
 
 - Merchant: Stores > Configuration > Stape > Stape Conversion Tracking > General: **Active**,
-  **Web Google Tag Manager ID**, **Custom Domain**, **Custom Loader**, **Cookie Keeper**; Save Config.
+  **Web Google Tag Manager ID**, **Custom Domain**, **Custom Loader**, **Cookie Keeper**,
+  **Wait for marketing consent**; Save Config.
 - Shopper: open any storefront page; the browser requests the loader script.
 
 ## Driving it with drive.mjs
@@ -89,34 +91,41 @@ Preconditions:
   | no signal, GTM blocked | no options | `none` | `none` |
   | no signal, then denied by default on the page | `--gtm runs --late page` | `none` | `POST 204 <s> s after gtm.load` |
   | no signal, then denied by default on the next page | `--gtm runs --late next` | `none` | `POST 204 <s> s after gtm.load` |
+  | no signal, grants, then denied by default on the next page | `--gtm runs --update granted --late next` | `<64 hex> (.example.localhost)` | `POST 204 <s> s after gtm.load` |
   | accepts in a TCF banner | `--gtm runs --tcf open --update granted` | `<64 hex> (.example.localhost)` | `POST 204 <s> s after gtm.load` |
   | refuses in a TCF banner | `--gtm runs --tcf open --update denied --sbp mine` | `none` | `none` |
+  | denied by default, accepts in a TCF banner | `--gtm runs --default denied --tcf open --update granted` | `none` | `none` |
   | TCF banner never reports | `--gtm runs --tcf silent` | `none` | `none` |
 
   Each run prints the page (`200, consent reader printed`), then `_sbp` and the endpoint requests: once after the
   page has loaded and again after what `--update` or `--late` adds. `consent.txt` keeps the lines. After a denying
-  default or an open TCF banner the first line has the `_sbp` the visitor came with and no request; without a signal
-  it has a new `<64 hex>`, which a later denying default deletes. `<s>` is about 2 without a signal, and the moment of
-  the choice in a TCF banner. Doctor's storefront line fails while the store has this host.
+  default or an open TCF banner the first line has the `_sbp` the visitor came with and no request; without
+  a signal, once GTM runs, it has a new `<64 hex>`, which a later denying default deletes unless the visitor granted.
+  `<s>` is about 2 without a signal, and the moment of the choice in a TCF banner. Doctor's storefront line fails
+  while the store has this host.
 
   Magento's own Cookie Restriction Mode is not a consent signal: after
-  `$V/verify-env magento config:set web/cookie/cookie_restriction 1` and `$V/verify-env magento cache:flush`, the
-  visitor `--gtm runs` still prints a new `<64 hex>` and the `POST 204`, and
-  `grep 'We use cookies' "$DIR/<visitor>/consent.aria.yml"` finds Magento's notice. Set it back to 0 the same way.
+  `$V/verify-env magento config:set web/cookie/cookie_restriction 1` and `$V/verify-env magento cache:flush`, 
+  `node $V/consent.mjs / --gtm runs --out "$DIR/cookie-restriction"` still prints a new `<64 hex>` and the `POST 204`,
+  and `grep 'We use cookies' "$DIR/cookie-restriction/consent.aria.yml"` finds Magento's notice. Set it back to 0
+  the same way.
 
-  Restore the host: both base URLs back to `http://localhost:<port>/`, then `cache:flush`. Restore the settings in
-  two saves: first **Wait for marketing consent** to No, then **Cookie Keeper** to No and Custom Loader to
-  empty. In one save the first field is hidden by the second, so its No is not sent and the stored value stays 1.
+  Restore the host: both base URLs back to `http://localhost:<port>/`. Restore the settings in two saves: first
+  **Wait for marketing consent** to No, then **Cookie Keeper** to No and Custom Loader to empty. In one save the
+  first field is hidden by the second, so its No is not sent and the stored value stays 1. After the last save,
+  `$V/verify-env magento cache:flush`.
 - **Module off.** Set **Active** to No on the settings page and capture `/`: no `gtm.js` request,
   no `Stape_Gtm/js/datalayer` in the page.
 - **Proof** is `scripts.json` (the loader URL requested) plus the `Set-Cookie: _sbp` header for Cookie
-  Keeper and the screenshot of the saved settings page.
+  Keeper, `consent.txt` for **Wait for marketing consent** and the screenshot of the saved settings page.
 
 ## Gotchas
 
 - The capture answers only googletagmanager.com with an empty script. A custom domain or Custom
   Loader URL is not stubbed: the request appears in `scripts.json` and fails (no such host), which is
   the expected result here.
+- The `--gtm runs` stand-in has no Google consent state (`google_tag_data.ics`), so the part of the consent reader that
+  reads it never runs here.
 - Custom Loader and Cookie Keeper are hidden while the same-origin proxy is on; they also stay
   inactive while it is fully configured.
 - Saving the General group asks Stape's API (`api.app.stape.io`) to generate the loader snippet for
