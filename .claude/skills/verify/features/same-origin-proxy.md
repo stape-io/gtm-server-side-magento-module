@@ -50,3 +50,5 @@ Preconditions:
   so the container sees `localhost:<port>`.
 - A path that matches an existing Magento route (e.g. `/checkout`) is shadowed; Test connection
   should report it.
+- The proxy's controller answers only under the proxy path: `/stape_keeper/sameorigin/proxy`, which
+  the module's own route would match, is the store's 404 page whether the proxy is on or off.
