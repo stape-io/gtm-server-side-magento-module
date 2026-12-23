@@ -55,5 +55,6 @@ Preconditions:
   plain label still matches.
 - Cookie Keeper stays disabled until Custom Loader holds a value (type one, then press Tab), and
   saving with an empty Custom Loader resets Cookie Keeper to No.
-- `config:show` prints an empty line for a setting that was never saved and defaults to 0; the admin
-  page shows its default.
+- `config:show` does not read the module's `config.xml`: a setting that was never saved prints an empty
+  line whatever its default (`stape_gtm/datalayer/collection_size` defaults to 30 and prints nothing).
+  The admin page shows the default.

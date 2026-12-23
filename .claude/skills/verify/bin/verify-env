@@ -10,6 +10,7 @@
 #   verify-env refresh              after editing module code: flush caches, generated code, static files
 #   verify-env magento <args>       bin/magento inside the store, e.g. config:show stape_gtm
 #   verify-env sql '<query>'        MySQL inside the store (database magento)
+#   verify-env phpunit [args]       the module's unit tests inside the store, e.g. --filter HttpPlugin
 #   verify-env sink [query]         what the webhook sink recorded, e.g. 'label=purchase'
 #   verify-env logs                 the store's Magento exception and system log tails
 #   verify-env evidence <label>     make and print a fresh evidence directory
@@ -52,6 +53,7 @@ SINK() { echo "$PROJECT-sink"; }
 
 mexec() { docker exec -i "$(MAGE)" "$@"; }
 magento() { mexec php bin/magento "$@"; }
+phpunit() { mexec php vendor/bin/phpunit --no-configuration --bootstrap vendor/autoload.php "$@" /data/extensions/stape-gtm/Test; }
 
 container_ours() {
   [[ "$(docker inspect -f "{{ index .Config.Labels \"$LABEL\" }}" "$1" 2>/dev/null)" == "$ROOT" ]]
@@ -180,6 +182,7 @@ case "${1:-}" in
   refresh) refresh ;;
   magento) shift; load_owner; magento "$@" ;;
   sql) load_owner; mexec mysql -uroot magento -e "${2:?usage: verify-env sql '<query>'}" ;;
+  phpunit) shift; load_owner; phpunit "$@" ;;
   sink) load_owner; curl -fsS "http://localhost:$SINK_PORT/_sink/requests?${2:-}" ;;
   logs) load_owner; mexec sh -c 'for f in var/log/exception.log var/log/system.log; do echo "== $f"; tail -n 40 $f 2>/dev/null; done' ;;
   evidence)
@@ -187,5 +190,5 @@ case "${1:-}" in
     dir="$ROOT/$EVIDENCE_ROOT/$(date +%Y%m%d-%H%M%S)-${2//[^A-Za-z0-9_.-]/-}"
     mkdir -p "$dir" && echo "$dir" ;;
   down) down ;;
-  *) sed -n '2,19p' "$0" >&2; exit 2 ;;
+  *) sed -n '2,20p' "$0" >&2; exit 2 ;;
 esac

@@ -79,11 +79,10 @@ For a journey with several steps, write a scratch script in the evidence directo
 ARIA roles and names (`getByRole('button', { name: 'Add to Cart' })`) and admin field labels
 (`getByLabel('Web Google Tag Manager ID')`), never coordinates.
 
-The unit tests under `Test/Unit` run in the store container, `<project>` being the first word after
-`project` in the doctor output:
+The unit tests under `Test/Unit` run in the store container; PHPUnit options pass through:
 
 ```sh
-docker exec <project>-magento php vendor/bin/phpunit --no-configuration --bootstrap vendor/autoload.php /data/extensions/stape-gtm/Test
+.claude/skills/verify/bin/verify-env phpunit --testdox
 ```
 
 Side-channel reads (second views of state, never the action itself):
