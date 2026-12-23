@@ -18,17 +18,17 @@ class SbpCookie
     /*
      * Cookie name
      */
-    public const NAME = '_sbp';
+    private const NAME = '_sbp';
 
     /*
      * Cookie lifetime
      */
-    public const LIFETIME = 63072000;
+    private const LIFETIME = 63072000;
 
     /*
      * Cache key prefix for the cookie domain
      */
-    public const DOMAIN_CACHE_TAG = 'STAPE_COOKIE_DOMAIN';
+    private const DOMAIN_CACHE_KEY_PREFIX = 'STAPE_COOKIE_DOMAIN';
 
     /**
      * @var CookieManagerInterface $cookieManager
@@ -163,7 +163,7 @@ class SbpCookie
      */
     private function getDomainCacheKey()
     {
-        return implode('_', [self::DOMAIN_CACHE_TAG, '_STORE_', $this->storeManager->getStore()->getId()]);
+        return implode('_', [self::DOMAIN_CACHE_KEY_PREFIX, '_STORE_', $this->storeManager->getStore()->getId()]);
     }
 
     /**

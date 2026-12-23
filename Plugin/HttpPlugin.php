@@ -10,18 +10,6 @@ use Magento\Framework\App\Response\Http as HttpResponse;
 
 class HttpPlugin
 {
-    public const CACHE_TAG = SbpCookie::DOMAIN_CACHE_TAG;
-
-    /*
-     * Cookie name
-     */
-    public const COOKIE_NAME = SbpCookie::NAME;
-
-    /*
-     * Cookie lifetime
-     */
-    public const COOKIE_LIFETIME = SbpCookie::LIFETIME;
-
     /**
      * @var SbpCookie $sbpCookie
      */

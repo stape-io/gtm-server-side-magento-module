@@ -2,18 +2,20 @@
 
 namespace Stape\Gtm\Controller\Id;
 
+use Magento\Framework\App\Action\Action;
+use Magento\Framework\App\Action\Context;
 use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\App\CsrfAwareActionInterface;
 use Magento\Framework\App\Request\InvalidRequestException;
 use Magento\Framework\App\RequestInterface;
-use Magento\Framework\App\Response\Http as HttpResponse;
+use Magento\Framework\App\ResponseInterface;
 use Stape\Gtm\Model\ConfigProvider;
 use Stape\Gtm\Model\SbpCookie;
 
 /**
  * Gives the visitor an _sbp cookie once the browser reports marketing consent
  */
-class Create implements HttpPostActionInterface, CsrfAwareActionInterface
+class Create extends Action implements HttpPostActionInterface, CsrfAwareActionInterface
 {
     /**
      * @var ConfigProvider $configProvider
@@ -26,25 +28,20 @@ class Create implements HttpPostActionInterface, CsrfAwareActionInterface
     private $sbpCookie;
 
     /**
-     * @var HttpResponse $response
-     */
-    private $response;
-
-    /**
      * Define class dependencies
      *
+     * @param Context $context
      * @param ConfigProvider $configProvider
      * @param SbpCookie $sbpCookie
-     * @param HttpResponse $response
      */
     public function __construct(
+        Context $context,
         ConfigProvider $configProvider,
-        SbpCookie $sbpCookie,
-        HttpResponse $response
+        SbpCookie $sbpCookie
     ) {
+        parent::__construct($context);
         $this->configProvider = $configProvider;
         $this->sbpCookie = $sbpCookie;
-        $this->response = $response;
     }
 
     /**
@@ -66,7 +63,7 @@ class Create implements HttpPostActionInterface, CsrfAwareActionInterface
     /**
      * Execute controller logic
      *
-     * @return HttpResponse
+     * @return ResponseInterface
      */
     public function execute()
     {
@@ -74,9 +71,10 @@ class Create implements HttpPostActionInterface, CsrfAwareActionInterface
             $this->sbpCookie->setIfMissing(bin2hex(random_bytes(32)));
         }
 
-        $this->response->setNoCacheHeaders();
-        $this->response->setHttpResponseCode(204);
+        $response = $this->getResponse();
+        $response->setNoCacheHeaders();
+        $response->setHttpResponseCode(204);
 
-        return $this->response;
+        return $response;
     }
 }

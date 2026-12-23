@@ -10,6 +10,11 @@
                     <item name="disable" xsi:type="boolean">false</item>
                     <item name="sortOrder" xsi:type="string">15</item>
                 </item>
+                <item name="stape_gtm_id_create" xsi:type="array">
+                    <item name="class" xsi:type="string">Stape\Gtm\Controller\Router\IdCreate</item>
+                    <item name="disable" xsi:type="boolean">false</item>
+                    <item name="sortOrder" xsi:type="string">16</item>
+                </item>
             </argument>
         </arguments>
     </type>
