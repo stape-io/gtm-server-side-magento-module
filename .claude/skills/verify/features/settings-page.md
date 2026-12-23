@@ -4,11 +4,12 @@ The merchant configures the module at Stores > Configuration > Stape > Stape Con
 (`/admin/admin/system_config/edit/section/stape_gtm/`), per default, website or store view scope.
 Groups: **General**, **Data Layer**, **Transition Settings**, **Webhooks**. Fields show and hide by
 dependency (the GTM ID only while **Active**; Custom Domain, Custom Loader and Cookie Keeper only
-while the same-origin proxy is off).
+while the same-origin proxy is off; Wait for marketing consent only while Cookie Keeper is also Yes).
 
 ## Sub-features
 
-- `settings-general` Active, Web Google Tag Manager ID, Custom Domain, Custom Loader, Cookie Keeper.
+- `settings-general` Active, Web Google Tag Manager ID, Custom Domain, Custom Loader, Cookie Keeper,
+  Wait for marketing consent.
 - `settings-datalayer` ecommerce events, user data, Stape Suffix Enabled, Product Collection Limit.
 - `settings-transition` Exclude Tax from Item Price, Use Display Currency for Amounts (restorable defaults).
 - `settings-webhooks` the Webhooks group and its Send test webhook button (see order-webhooks).
@@ -52,3 +53,7 @@ Preconditions:
   with no Custom Loader set it does nothing.
 - Field labels carry the scope hint (`[STORE VIEW]`) in a separate element; `getByLabel` with the
   plain label still matches.
+- Cookie Keeper stays disabled until Custom Loader holds a value (type one, then press Tab), and
+  saving with an empty Custom Loader resets Cookie Keeper to No.
+- `config:show` prints an empty line for a setting that was never saved and defaults to 0; the admin
+  page shows its default.
