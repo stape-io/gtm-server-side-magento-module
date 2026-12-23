@@ -227,7 +227,7 @@ class Proxy implements ActionInterface, CsrfAwareActionInterface
      */
     public function execute()
     {
-        $this->proxyContext->markActive();
+        $this->proxyContext->markActive($this->request);
 
         // test probe short-circuit: never forwarded upstream
         $testUid = $this->request->getParam('test-uid');
