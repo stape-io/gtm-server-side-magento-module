@@ -61,7 +61,7 @@ before trusting any result. Never drive a store whose doctor fails or that `veri
 
 ## Drive
 
-`bin/drive.mjs` (Playwright, Chromium) is the harness; there is no test suite in this repo.
+`bin/drive.mjs` (Playwright, Chromium) is the harness.
 
 ```sh
 DIR=$(.claude/skills/verify/bin/verify-env evidence tracking-view-item)
@@ -78,6 +78,12 @@ For a journey with several steps, write a scratch script in the evidence directo
 `features/storefront-tracking.md`) and run it with `node "$DIR/<script>.mjs" "$DIR"`. Use Luma's
 ARIA roles and names (`getByRole('button', { name: 'Add to Cart' })`) and admin field labels
 (`getByLabel('Web Google Tag Manager ID')`), never coordinates.
+
+The unit tests under `Test/Unit` run in the store container; PHPUnit options pass through:
+
+```sh
+.claude/skills/verify/bin/verify-env phpunit --testdox
+```
 
 Side-channel reads (second views of state, never the action itself):
 
