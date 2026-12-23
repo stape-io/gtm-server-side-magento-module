@@ -33,7 +33,7 @@ The Stape power-up that restores a visitor's tracking cookies when the browser c
 _Avoid_: keep cookie
 
 **Consent reader**:
-The script the storefront page carries while Wait for marketing consent is on: it reads the visitor's `ad_storage` consent, asks the store for `_sbp` when it is granted and deletes `_sbp` when it is refused.
+The script the storefront page carries while Wait for marketing consent is on: it asks the store for `_sbp` once the visitor grants marketing consent, or when the page gives no consent signal at all, and deletes `_sbp` after a refusal.
 _Avoid_: consent banner, CMP (for this script)
 
 ### Settings
