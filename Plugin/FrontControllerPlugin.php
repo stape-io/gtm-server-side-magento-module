@@ -52,10 +52,11 @@ class FrontControllerPlugin
     }
 
     /**
-     * Answer the endpoint that sets _sbp before routing
+     * Answer the endpoint that sets _sbp before core's plugins and routing
      *
-     * A login-only store redirects guests from a router or a predispatch observer, and the endpoint opens no
-     * session, so a signed-in customer would be redirected too.
+     * A login-only store redirects guests, and the endpoint opens no session, so a signed-in customer would be
+     * redirected too. Core's page cache plugins would renew private_content_version, and the next page would
+     * reload the customer's sections.
      *
      * @param FrontControllerInterface $subject
      * @param callable $proceed
