@@ -87,7 +87,8 @@ Preconditions:
 
   Each run prints the page (`200, consent reader printed`), then a line with `_sbp` and the endpoint requests
   after the default and another after the update, and keeps them in `consent.txt`. After the denying default
-  `_sbp` is what the visitor came with, and there is no request yet.
+  `_sbp` is what the visitor came with, and there is no request yet. Doctor's storefront line fails while the
+  store has this host.
 
   Restore the host: both base URLs back to `http://localhost:<port>/`, then `cache:flush`. Restore the settings in
   two saves: first **Wait for marketing consent** to No, then **Cookie Keeper** to No and Custom Loader to
