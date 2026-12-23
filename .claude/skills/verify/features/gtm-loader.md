@@ -50,7 +50,9 @@ Preconditions:
     `Set-Cookie: _sbp=<64 hex>; expires=<date>; Max-Age=63072000; path=/; domain=.; secure; SameSite=Lax`
     and `Cache-Control: max-age=0, must-revalidate, no-cache, no-store`. A second call gives another value.
   - With `-H 'Cookie: _sbp=mine'` the answer is the same 204 without `Set-Cookie: _sbp`; a GET is a 404.
-  - It opens no session: `curl -si -X POST $S/stape_keeper/id/create | grep -ci '^set-cookie: PHPSESSID'` → `0`.
+  - It opens no session: `curl -si -X POST $S/stape_keeper/id/create | grep -ci '^set-cookie: PHPSESSID'` → `0`,
+    also with `-H 'Cookie: PHPSESSID=abcdefgh12345678'`. A session it opened would be written back over an add
+    to cart that ran at the same time.
   - It keeps the page variant of a visitor with a session and another currency. Allow USD, which has a rate
     in every new Magento store, and take the setting back at the end:
 
