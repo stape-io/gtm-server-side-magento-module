@@ -12,11 +12,8 @@ use Stape\Gtm\Model\IdEndpoint;
 
 trait CreatesConsentReader
 {
-    use CreatesRequest;
-
     private function createConsentReader(
         bool $waits,
-        string $host = 'shop.example.com',
         string $storeUrl = 'https://shop.example.com/'
     ): ConsentReader {
         $configProvider = $this->createMock(ConfigProvider::class);
@@ -28,16 +25,12 @@ trait CreatesConsentReader
         $urlBuilder = $this->createMock(UrlInterface::class);
         $urlBuilder->method('getDirectUrl')->with(IdEndpoint::PATH)->willReturn($storeUrl . IdEndpoint::PATH);
 
-        $request = $this->createRequest('GET', '/');
-        $request->getServer()->set('HTTP_HOST', $host);
-
         return new ConsentReader(
             $configProvider,
             $moduleDirReader,
             new File(),
             $urlBuilder,
-            new UriFactory(),
-            $request
+            new UriFactory()
         );
     }
 }

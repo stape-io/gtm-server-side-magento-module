@@ -2,7 +2,6 @@
 
 namespace Stape\Gtm\Model;
 
-use Magento\Framework\App\RequestInterface as HttpRequest;
 use Magento\Framework\Filesystem\Driver\File;
 use Magento\Framework\Module\Dir;
 use Magento\Framework\Module\Dir\Reader as ModuleDirReader;
@@ -45,11 +44,6 @@ class ConsentReader
     private $uriFactory;
 
     /**
-     * @var HttpRequest $request
-     */
-    private $request;
-
-    /**
      * Script text, built once per request
      *
      * @var string|null $script
@@ -64,28 +58,26 @@ class ConsentReader
      * @param File $file
      * @param UrlInterface $urlBuilder
      * @param UriFactoryInterface $uriFactory
-     * @param HttpRequest $request
      */
     public function __construct(
         ConfigProvider $configProvider,
         ModuleDirReader $moduleDirReader,
         File $file,
         UrlInterface $urlBuilder,
-        UriFactoryInterface $uriFactory,
-        HttpRequest $request
+        UriFactoryInterface $uriFactory
     ) {
         $this->configProvider = $configProvider;
         $this->moduleDirReader = $moduleDirReader;
         $this->file = $file;
         $this->urlBuilder = $urlBuilder;
         $this->uriFactory = $uriFactory;
-        $this->request = $request;
     }
 
     /**
      * Retrieve the script text, empty while the store does not wait for marketing consent
      *
-     * The page can come from a cache, so the text holds nothing about the visitor.
+     * The page can come from a cache, so the text holds nothing about the visitor or the requested host. The
+     * browser works out the domains _sbp can have been set on: the host of the page and its parents.
      *
      * @return string
      * @throws \Magento\Framework\Exception\FileSystemException
@@ -114,12 +106,19 @@ class ConsentReader
         $reader = $this->file->fileGetContents(
             $this->moduleDirReader->getModuleDir(Dir::MODULE_VIEW_DIR, 'Stape_Gtm') . '/' . self::FILE
         );
-        $config = json_encode([
-            'endpoint' => $this->getEndpointPath(),
-            'cookieDomains' => $this->getCookieDomains(),
-        ], JSON_HEX_TAG);
+        $endpoint = json_encode($this->getEndpointPath(), JSON_HEX_TAG);
 
-        return "(function () {\n" . $reader . "\nstapeConsentReader(" . $config . ");\n})();";
+        return <<<JS
+(function () {
+{$reader}
+stapeConsentReader({
+  endpoint: {$endpoint},
+  cookieDomains: location.hostname.split('.').map(function (label, index, labels) {
+    return labels.slice(index).join('.');
+  })
+});
+})();
+JS;
     }
 
     /**
@@ -130,27 +129,5 @@ class ConsentReader
     private function getEndpointPath()
     {
         return $this->uriFactory->createUri($this->urlBuilder->getDirectUrl(IdEndpoint::PATH))->getPath();
-    }
-
-    /**
-     * Retrieve the domains _sbp can have been set on: the host of the page and its parents
-     *
-     * @return string[]
-     */
-    private function getCookieDomains()
-    {
-        $host = (string) $this->request->getHttpHost();
-        if (filter_var($host, FILTER_VALIDATE_IP)) {
-            return [];
-        }
-
-        $labels = explode('.', $host);
-        $domains = [];
-        while (count($labels) > 1) {
-            $domains[] = '.' . implode('.', $labels);
-            array_shift($labels);
-        }
-
-        return $domains;
     }
 }
