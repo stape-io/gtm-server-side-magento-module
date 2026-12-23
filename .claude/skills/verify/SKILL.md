@@ -73,6 +73,9 @@ Writes `<mode>.png` (full page), `<mode>.aria.yml`, `<mode>.datalayer.json` (eve
 with its page URL), `<mode>.scripts.json` (script requests) and `<mode>.cookies.json`, and prints the
 event names pushed. gtm.js from googletagmanager.com is answered with an empty script.
 
+`bin/consent.mjs` opens a page as a visitor with Google Consent Mode and prints what happens to
+`_sbp`; its recipe is **Consent on the page** in `features/gtm-loader.md`.
+
 For a journey with several steps, write a scratch script in the evidence directory that imports
 `open`, `settle`, `adminLogin`, `addToCart` and `capture` from `drive.mjs` (an example is in
 `features/storefront-tracking.md`) and run it with `node "$DIR/<script>.mjs" "$DIR"`. Use Luma's
@@ -134,8 +137,15 @@ save them first (`verify-env sink > "$DIR/sink.json"`).
 - The image is amd64 only. On Apple silicon it runs emulated: the first view of each page type
   takes 10–60 s while developer mode compiles. `drive.mjs` allows 3 minutes per navigation.
 - The store's base currency is EUR; sample prices are in EUR.
-- Hyvä storefronts (`view/frontend/templates/hyva`, `web/js/hyva`) are not covered: the image has
-  Luma only, and Hyvä needs a licence.
+- The image has Luma only. Hyvä (`view/frontend/templates/hyva`, `web/js/hyva`) needs no licence key:
+  it is public on GitHub since its open-source release (OSL-3.0 / AFL-3.0) and installs into a running
+  store with Composer in about 2 minutes. In the store container, in `/data`, add each repository with
+  `composer config repositories.hyva-<name> '{"type":"vcs","url":"https://github.com/hyva-themes/magento2-<name>.git","no-api":true}'`
+  for `default-theme`, `theme-module`, `base-layout-reset`, `email-module`, `order-cancellation-webapi`,
+  `mollie-theme-bundle`, `graphql-tokens`, `graphql-view-model` and `compat-module-fallback`, then
+  `composer require hyva-themes/magento2-default-theme` and `php bin/magento setup:upgrade`. Set
+  `design/theme/theme_id` to the `theme_id` of `Hyva/default` in the `theme` table and flush the cache.
+  It ships no checkout of its own, so drive the checkout on Luma.
 - The image's own `exampleuser` admin account has an unknown password; use `verify`.
 - `node_modules` for `drive.mjs` lives in `bin/` and pins Playwright 1.64.0 (Chromium 1248). If its
   browser is missing, `npx --prefix .claude/skills/verify/bin playwright install chromium`; never run
