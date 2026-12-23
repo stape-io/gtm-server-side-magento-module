@@ -73,8 +73,8 @@ Writes `<mode>.png` (full page), `<mode>.aria.yml`, `<mode>.datalayer.json` (eve
 with its page URL), `<mode>.scripts.json` (script requests) and `<mode>.cookies.json`, and prints the
 event names pushed. gtm.js from googletagmanager.com is answered with an empty script.
 
-`bin/consent.mjs` opens a page as a visitor with Google Consent Mode and prints what happens to
-`_sbp`; its recipe is **Consent on the page** in `features/gtm-loader.md`.
+`bin/consent.mjs` opens a page as a visitor, with or without Google Consent Mode, and prints what happens
+to `_sbp`; its recipe is **Consent on the page** in `features/gtm-loader.md`.
 
 For a journey with several steps, write a scratch script in the evidence directory that imports
 `open`, `settle`, `adminLogin`, `addToCart` and `capture` from `drive.mjs` (an example is in
@@ -109,7 +109,8 @@ Everything goes under `.verify/runs/` (gitignored); `verify-env down` never touc
   `config:show` after a settings save, cookies for Cookie Keeper.
 - Assert whole events (the full push JSON): a field the module starts or stops sending is a
   behaviour change.
-- The only stand-ins: gtm.js answered empty, the sink in place of the merchant's server container.
+- The only stand-ins: gtm.js answered empty (`consent.mjs --gtm runs`: with a script that only reports that
+  it runs), the TCF banner of `consent.mjs --tcf`, the sink in place of the merchant's server container.
   Stape's API (Custom Loader snippet) and Stape containers (same-origin proxy) are real and need real
   identifiers or keys from env vars; without them those journeys are unreachable, not verified.
 - Report the doctor output, the Magento version, the commands and the evidence path.
