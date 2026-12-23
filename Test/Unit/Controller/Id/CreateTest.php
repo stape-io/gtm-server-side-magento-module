@@ -3,8 +3,8 @@
 namespace Stape\Gtm\Test\Unit\Controller\Id;
 
 use Magento\Framework\App\Action\Context;
-use Magento\Framework\App\Response\Http as HttpResponse;
 use Stape\Gtm\Controller\Id\Create;
+use Stape\Gtm\Model\Http\NotCacheableResponse;
 use Stape\Gtm\Test\Unit\Fake\CookieManager;
 use Stape\Gtm\Test\Unit\SbpCookieTestCase;
 
@@ -45,14 +45,16 @@ class CreateTest extends SbpCookieTestCase
     private function post(bool $waits, CookieManager $cookieManager): void
     {
         $configProvider = $this->createConfigProvider(true, true, $waits);
-        $response = $this->createMock(HttpResponse::class);
+        $response = $this->createMock(NotCacheableResponse::class);
         $response->expects($this->once())->method('setNoCacheHeaders');
         $response->expects($this->once())->method('setHttpResponseCode')->with(204);
 
-        $context = $this->createMock(Context::class);
-        $context->method('getResponse')->willReturn($response);
-
-        $controller = new Create($context, $configProvider, $this->createSbpCookie($configProvider, $cookieManager));
+        $controller = new Create(
+            $this->createMock(Context::class),
+            $configProvider,
+            $this->createSbpCookie($configProvider, $cookieManager),
+            $response
+        );
 
         $this->assertSame($response, $controller->execute());
     }

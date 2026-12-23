@@ -10,6 +10,7 @@ use Magento\Framework\App\Request\InvalidRequestException;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\App\ResponseInterface;
 use Stape\Gtm\Model\ConfigProvider;
+use Stape\Gtm\Model\Http\NotCacheableResponse;
 use Stape\Gtm\Model\SbpCookie;
 
 /**
@@ -28,20 +29,28 @@ class Create extends Action implements HttpPostActionInterface, CsrfAwareActionI
     private $sbpCookie;
 
     /**
+     * @var NotCacheableResponse $notCacheableResponse
+     */
+    private $notCacheableResponse;
+
+    /**
      * Define class dependencies
      *
      * @param Context $context
      * @param ConfigProvider $configProvider
      * @param SbpCookie $sbpCookie
+     * @param NotCacheableResponse $notCacheableResponse
      */
     public function __construct(
         Context $context,
         ConfigProvider $configProvider,
-        SbpCookie $sbpCookie
+        SbpCookie $sbpCookie,
+        NotCacheableResponse $notCacheableResponse
     ) {
         parent::__construct($context);
         $this->configProvider = $configProvider;
         $this->sbpCookie = $sbpCookie;
+        $this->notCacheableResponse = $notCacheableResponse;
     }
 
     /**
@@ -71,10 +80,9 @@ class Create extends Action implements HttpPostActionInterface, CsrfAwareActionI
             $this->sbpCookie->setIfMissing(bin2hex(random_bytes(32)));
         }
 
-        $response = $this->getResponse();
-        $response->setNoCacheHeaders();
-        $response->setHttpResponseCode(204);
+        $this->notCacheableResponse->setNoCacheHeaders();
+        $this->notCacheableResponse->setHttpResponseCode(204);
 
-        return $response;
+        return $this->notCacheableResponse;
     }
 }
