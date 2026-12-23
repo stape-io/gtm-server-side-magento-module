@@ -48,7 +48,9 @@ Preconditions:
     `Set-Cookie: _sbp=<64 hex>; expires=<date>; Max-Age=63072000; path=/; domain=.; secure; SameSite=Lax`
     and `Cache-Control: max-age=0, must-revalidate, no-cache, no-store`. A second call gives another value.
   - With `-H 'Cookie: _sbp=mine'` the answer is the same 204 without `Set-Cookie: _sbp`; a GET is a 404.
-  - Restore Custom Loader to empty and both fields to No.
+  - Restore in two saves: first **Wait for marketing consent** to No, then **Cookie Keeper** to No and
+    Custom Loader to empty. In one save the first field is hidden by the second, so its No is not sent
+    and the stored value stays 1.
 - **Module off.** Set **Active** to No on the settings page and capture `/`: no `gtm.js` request,
   no `Stape_Gtm/js/datalayer` in the page.
 - **Proof** is `scripts.json` (the loader URL requested) plus the `Set-Cookie: _sbp` header for Cookie
