@@ -1,23 +1,21 @@
 <?php
 
-namespace Stape\Gtm\Controller\Id;
+namespace Stape\Gtm\Plugin;
 
-use Magento\Framework\App\Action\Action;
-use Magento\Framework\App\Action\Context;
-use Magento\Framework\App\Action\HttpPostActionInterface;
-use Magento\Framework\App\CsrfAwareActionInterface;
-use Magento\Framework\App\Request\InvalidRequestException;
+use Magento\Framework\App\FrontControllerInterface;
 use Magento\Framework\App\RequestInterface;
-use Magento\Framework\App\ResponseInterface;
 use Stape\Gtm\Model\ConfigProvider;
 use Stape\Gtm\Model\Http\NotCacheableResponse;
+use Stape\Gtm\Model\IdEndpoint;
 use Stape\Gtm\Model\SbpCookie;
 
-/**
- * Gives the visitor an _sbp cookie when the page asks for it: after marketing consent, or without any consent signal
- */
-class Create extends Action implements HttpPostActionInterface, CsrfAwareActionInterface
+class FrontControllerPlugin
 {
+    /**
+     * @var IdEndpoint $idEndpoint
+     */
+    private $idEndpoint;
+
     /**
      * @var ConfigProvider $configProvider
      */
@@ -36,46 +34,43 @@ class Create extends Action implements HttpPostActionInterface, CsrfAwareActionI
     /**
      * Define class dependencies
      *
-     * @param Context $context
+     * @param IdEndpoint $idEndpoint
      * @param ConfigProvider $configProvider
      * @param SbpCookie $sbpCookie
      * @param NotCacheableResponse $notCacheableResponse
      */
     public function __construct(
-        Context $context,
+        IdEndpoint $idEndpoint,
         ConfigProvider $configProvider,
         SbpCookie $sbpCookie,
         NotCacheableResponse $notCacheableResponse
     ) {
-        parent::__construct($context);
+        $this->idEndpoint = $idEndpoint;
         $this->configProvider = $configProvider;
         $this->sbpCookie = $sbpCookie;
         $this->notCacheableResponse = $notCacheableResponse;
     }
 
     /**
-     * @inheritDoc
-     */
-    public function createCsrfValidationException(RequestInterface $request): ?InvalidRequestException
-    {
-        return null;
-    }
-
-    /**
-     * @inheritDoc
-     */
-    public function validateForCsrf(RequestInterface $request): ?bool
-    {
-        return true;
-    }
-
-    /**
-     * Execute controller logic
+     * Answer the endpoint that sets _sbp before routing
      *
-     * @return ResponseInterface
+     * A login-only store redirects guests from a router or a predispatch observer, and the endpoint opens no
+     * session, so a signed-in customer would be redirected too.
+     *
+     * @param FrontControllerInterface $subject
+     * @param callable $proceed
+     * @param RequestInterface $request
+     * @return \Magento\Framework\App\ResponseInterface|\Magento\Framework\Controller\ResultInterface
+     * @throws \Magento\Framework\Exception\InputException
+     * @throws \Magento\Framework\Stdlib\Cookie\CookieSizeLimitReachedException
+     * @throws \Magento\Framework\Stdlib\Cookie\FailureToSendException
      */
-    public function execute()
+    public function aroundDispatch(FrontControllerInterface $subject, callable $proceed, RequestInterface $request)
     {
+        if (!$this->idEndpoint->isRequested($request)) {
+            return $proceed($request);
+        }
+
         if ($this->configProvider->waitsForMarketingConsent()) {
             $this->sbpCookie->setIfMissing(bin2hex(random_bytes(32)));
         }

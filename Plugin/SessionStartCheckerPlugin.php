@@ -35,8 +35,9 @@ class SessionStartCheckerPlugin
     /**
      * Keep the endpoint from opening a session
      *
-     * An add to cart may run at the same time. A second session cookie, or the session as it was before the
-     * add written back after it, would lose the cart.
+     * Core's RegisterFormKeyFromCookie opens one, and no sort order reliably puts the endpoint's plugin before
+     * it. An add to cart may run at the same time, and a second session cookie, or the session as it was before
+     * the add written back after it, would lose the cart.
      *
      * @param SessionStartChecker $subject
      * @param bool $result
