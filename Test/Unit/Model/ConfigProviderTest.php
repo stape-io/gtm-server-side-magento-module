@@ -30,8 +30,6 @@ class ConfigProviderTest extends TestCase
 
     /**
      * @dataProvider notWaitingProvider
-     *
-     * @param array $changedSettings
      */
     public function testDoesNotWait(array $changedSettings): void
     {

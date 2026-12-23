@@ -27,3 +27,13 @@ _Avoid_: container identifier, API token
 **Custom Loader**:
 The Stape power-up that serves the web GTM script from the merchant's server container instead of googletagmanager.com.
 _Avoid_: custom GTM loader, loader (for the identifier)
+
+**Cookie Keeper**:
+The Stape power-up that restores a visitor's tracking cookies when the browser cuts their lifetime short, using the ID the store keeps in the first-party `_sbp` cookie.
+_Avoid_: keep cookie
+
+### Settings
+
+**Wait for marketing consent**:
+The setting that stops storefront responses from setting `_sbp`; the page asks for the cookie once the visitor grants marketing consent, or when the page gives no consent signal at all.
+_Avoid_: Consent Mode setting, Cookie Restriction Mode
