@@ -54,7 +54,7 @@ class Adapter
         ConfigProvider          $configProvider,
         LoggerInterface         $logger,
         Converter               $converter,
-        RequestInterfaceFactory $requestFactory,
+        RequestInterfaceFactory $requestFactory
     ) {
         $this->client = $client;
         $this->configProvider = $configProvider;
@@ -99,11 +99,31 @@ class Adapter
 
             $result = $this->client->post($request);
             $status = (int) $result->getStatus();
-            return $status >= 200 && $status < 300;
+            $success = $status >= 200 && $status < 300;
+            if ($event === 'purchase_stape_webhook' && !$success) {
+                $this->logger->error('[STAPE WEBHOOK purchase_stape_webhook] HTTP ' . $status);
+            }
+            return $success;
         } catch (\Exception $e) {
-            $this->logger->error(sprintf('[STAPE WEBHOOK %s] %s', $event, $e->getMessage()));
+            $message = $event === 'purchase_stape_webhook' ? 'Request failed.' : $e->getMessage();
+            $this->logger->error(sprintf('[STAPE WEBHOOK %s] %s', $event, $message));
             return false;
         }
+    }
+
+    /**
+     * Check if webhook is allowed to trigger
+     *
+     * @param Order $order
+     * @return bool
+     */
+    public function isPurchaseDue(Order $order): bool
+    {
+        if (!$configState = $this->configProvider->getPurchaseWebhookOrderState($order->getStoreId())) {
+            return $order->dataHasChangedFor('total_paid') && $order->getTotalPaid() >= $order->getGrandTotal();
+        }
+
+        return $order->dataHasChangedFor('status') && $order->getStatus() === $configState;
     }
 
     /**
@@ -111,7 +131,7 @@ class Adapter
      *
      * @param Order $order
      * @param array $additionalInfo
-     * @return void
+     * @return bool
      */
     public function purchase(Order $order, array $additionalInfo = [])
     {
@@ -125,7 +145,7 @@ class Adapter
             $data['shipping_tier'] = $order->getShippingDescription();
         }
 
-        $this->call('purchase_stape_webhook', $data, $order->getStoreId());
+        return $this->call('purchase_stape_webhook', $data, $order->getStoreId());
     }
 
     /**

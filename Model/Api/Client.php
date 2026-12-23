@@ -74,7 +74,12 @@ class Client
             throw new LocalizedException(__('GTM server container URL must not be empty.'));
         }
         $client = $this->client();
-        $client->post($request->getUrl(), $this->json->serialize($request->getData()));
+        $data = $request->getData();
+        if (($data['event'] ?? null) === 'purchase_stape_webhook') {
+            $client->setOption(CURLOPT_CONNECTTIMEOUT, 1);
+            $client->setTimeout(3);
+        }
+        $client->post($request->getUrl(), $this->json->serialize($data));
         return $client;
     }
 }
