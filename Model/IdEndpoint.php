@@ -17,9 +17,6 @@ class IdEndpoint
     /**
      * Check for a POST to the endpoint path, with or without a trailing slash
      *
-     * Only POST counts: Magento checks the HTTP method once per request, so after a refused GET it
-     * would ask the routers again and run the action.
-     *
      * @param RequestInterface $request
      * @return bool
      */

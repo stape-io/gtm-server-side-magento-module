@@ -13,7 +13,9 @@ Loader reads to restore the visitor's identity in Safari.
 - `loader-custom-loader` the Stape Custom Loader snippet (`<domain>/<identifier>.js?...`) when **Custom Loader** is set.
 - `cookie-keeper` the `_sbp` cookie set on storefront responses while Cookie Keeper is on; removed when it is turned off.
 - `cookie-keeper-consent` with **Wait for marketing consent** on, no storefront response sets `_sbp`;
-  `POST /stape_keeper/id/create` sets it when the visitor has none.
+  `POST /stape_keeper/id/create` sets it when the visitor has none. The page carries the consent reader,
+  a script before the loader that sends this POST once `ad_storage` is granted, or when Google Tag Manager
+  runs and the page gives no consent signal at all, and deletes `_sbp` on a refusal.
 - `loader-off` no snippet and no dataLayer bootstrap while the module is inactive or the ID is empty.
 
 ## How to get to it (user POV)
@@ -39,7 +41,7 @@ Preconditions:
   Restore the fields to empty / No afterwards.
 - **Wait for marketing consent.** On the settings page fill `Custom Loader` with `abcdefgh`, press
   Tab, set **Cookie Keeper** and **Wait for marketing consent** to Yes, save. With
-  `S=http://localhost:<port>`:
+  `S=http://localhost:<port>` and `DIR=$($V/verify-env evidence cookie-keeper-consent)`:
   - Page and AJAX responses set nothing: `curl -s -o /dev/null -D - "$S/" | grep -ci '^set-cookie: _sbp'`
     → `0`, the same for `/customer/section/load/?sections=cart` and a 404 page, and with
     `-H 'Cookie: _sbp=mine'`.
@@ -48,9 +50,49 @@ Preconditions:
     `Set-Cookie: _sbp=<64 hex>; expires=<date>; Max-Age=63072000; path=/; domain=.; secure; SameSite=Lax`
     and `Cache-Control: max-age=0, must-revalidate, no-cache, no-store`. A second call gives another value.
   - With `-H 'Cookie: _sbp=mine'` the answer is the same 204 without `Set-Cookie: _sbp`; a GET is a 404.
-  - Restore in two saves: first **Wait for marketing consent** to No, then **Cookie Keeper** to No and
-    Custom Loader to empty. In one save the first field is hidden by the second, so its No is not sent
-    and the stored value stays 1.
+  - It opens no session: `curl -si -X POST $S/stape_keeper/id/create | grep -ci '^set-cookie: PHPSESSID'` → `0`,
+    also with `-H 'Cookie: PHPSESSID=abcdefgh12345678'`. A session it opened would be written back over an add
+    to cart that ran at the same time.
+  - It keeps the page variant of a visitor with a session and another currency. Allow USD, which has a rate
+    in every new Magento store, and take the setting back at the end:
+
+    ```sh
+    J=$DIR/cookies.txt
+    $V/verify-env magento config:set currency/options/allow EUR,USD
+    $V/verify-env magento cache:flush
+    curl -s -o /dev/null -c $J "$S/customer/section/load/?sections=cart"
+    curl -s -o /dev/null -b $J -b form_key=abcdefgh12345678 -c $J -d 'currency=USD&form_key=abcdefgh12345678' $S/directory/currency/switch/
+    grep X-Magento-Vary $J
+    curl -s -o /dev/null -b $J -c $J -X POST $S/stape_keeper/id/create
+    grep X-Magento-Vary $J
+    curl -s -b $J $S/joust-duffle-bag.html | grep -om1 '<span class="price">[^<]*'
+    $V/verify-env magento config:set currency/options/allow EUR
+    $V/verify-env magento cache:flush
+    ```
+
+    Both `grep`s print the same 64 hex value and the price stays in dollars (`$48.11`; `€34.00` in EUR).
+- **Consent on the page.** Keep the settings of **Wait for marketing consent**, and give the store a host
+  whose cookies a browser keeps: `$V/verify-env magento config:set web/unsecure/base_url http://shop.example.localhost:<port>/`,
+  the same for `web/secure/base_url`, then `$V/verify-env magento cache:flush`. Chromium resolves
+  `*.localhost` by itself. Then, for each visitor,
+  `node $V/consent.mjs / <options> --out "$DIR/<visitor>"`:
+
+  | Visitor | Options | `_sbp` at the end | Endpoint requests |
+  | --- | --- | --- | --- |
+  | grants | `--default denied --update granted` | `<64 hex> (.example.localhost)` | `POST 204` |
+  | grants again | `--default denied --update granted --sbp mine` | `mine` | `none` |
+  | refuses | `--default denied --update denied --sbp mine` | `none` | `none` |
+  | returns, has not chosen on this page | `--default denied --sbp mine` | `mine` | `none` |
+  | returns, granted by default | `--default granted` | `<64 hex> (.example.localhost)` | `POST 204` |
+
+  Each run prints the page (`200, consent reader printed`), then a line with `_sbp` and the endpoint requests
+  after the default and another after the update, and keeps them in `consent.txt`. After the denying default
+  `_sbp` is what the visitor came with, and there is no request yet. Doctor's storefront line fails while the
+  store has this host.
+
+  Restore the host: both base URLs back to `http://localhost:<port>/`, then `cache:flush`. Restore the settings in
+  two saves: first **Wait for marketing consent** to No, then **Cookie Keeper** to No and Custom Loader to
+  empty. In one save the first field is hidden by the second, so its No is not sent and the stored value stays 1.
 - **Module off.** Set **Active** to No on the settings page and capture `/`: no `gtm.js` request,
   no `Stape_Gtm/js/datalayer` in the page.
 - **Proof** is `scripts.json` (the loader URL requested) plus the `Set-Cookie: _sbp` header for Cookie
@@ -68,7 +110,10 @@ Preconditions:
   Stape API or with a made-up identifier the stored snippet is empty and the default loader renders.
   A real Custom Loader journey needs a real Stape container identifier.
 - On `localhost` the `_sbp` domain is `.`, so browsers drop the cookie and `cookies.json` never holds
-  it. Read it from the response headers, or give the store a real-looking base URL.
+  it. Read it from the response headers, or give the store a real-looking base URL (**Consent on the page**).
+- `gtm.js` is answered empty, so Google Tag Manager never runs here and the request of a page without any
+  consent signal cannot be seen: `consent.mjs` without `--default` ends with `_sbp none`.
 - With **Wait for marketing consent** on No, every response sets `_sbp`, the endpoint's 204 included.
-- Full page cache is on: after a settings save the admin flushes the affected caches, but a
-  `config:set` from the CLI needs `verify-env magento cache:flush`.
+- Full page cache is on. A settings save only marks Page Cache as invalidated (System > Cache Management) and
+  the old pages are served until it is refreshed; after a save or a `config:set`, run
+  `verify-env magento cache:flush`.

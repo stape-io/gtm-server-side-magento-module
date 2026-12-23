@@ -3,8 +3,10 @@
 namespace Stape\Gtm\Block;
 
 use Magento\Framework\View\Element\Template;
+use Magento\Framework\View\Helper\SecureHtmlRenderer;
 use Psr\Http\Message\UriFactoryInterface;
 use Stape\Gtm\Model\ConfigProvider;
+use Stape\Gtm\Model\ConsentReader;
 use Stape\Gtm\Model\Datalayer\Formatter\Event as EventFormatter;
 use Stape\Gtm\Model\SameOrigin\BasePath;
 use Stape\Gtm\Model\SnippetProvider;
@@ -39,6 +41,16 @@ class Gtm extends \Magento\Framework\View\Element\Template
     private $uriFactory;
 
     /**
+     * @var ConsentReader $consentReader
+     */
+    private $consentReader;
+
+    /**
+     * @var SecureHtmlRenderer $secureRenderer
+     */
+    private $secureRenderer;
+
+    /**
      * Define class dependencies
      *
      * @param Template\Context $context
@@ -47,6 +59,8 @@ class Gtm extends \Magento\Framework\View\Element\Template
      * @param BasePath $basePath
      * @param SnippetProvider $snippetProvider
      * @param UriFactoryInterface $uriFactory
+     * @param ConsentReader $consentReader
+     * @param SecureHtmlRenderer $secureRenderer
      * @param array $data
      */
     public function __construct(
@@ -56,6 +70,8 @@ class Gtm extends \Magento\Framework\View\Element\Template
         BasePath $basePath,
         SnippetProvider $snippetProvider,
         UriFactoryInterface $uriFactory,
+        ConsentReader $consentReader,
+        SecureHtmlRenderer $secureRenderer,
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -64,6 +80,8 @@ class Gtm extends \Magento\Framework\View\Element\Template
         $this->basePath = $basePath;
         $this->snippetProvider = $snippetProvider;
         $this->uriFactory = $uriFactory;
+        $this->consentReader = $consentReader;
+        $this->secureRenderer = $secureRenderer;
     }
 
     /**
@@ -260,11 +278,33 @@ class Gtm extends \Magento\Framework\View\Element\Template
     }
 
     /**
-     * Retrieve GTM snippet html
+     * Retrieve GTM snippet html, with the consent reader before the loader
      *
      * @return string
      */
     public function getGtmSnippetHtml()
+    {
+        return $this->getConsentReaderHtml() . $this->getLoaderHtml();
+    }
+
+    /**
+     * Retrieve consent reader html, empty while the store does not wait for marketing consent
+     *
+     * @return string
+     */
+    private function getConsentReaderHtml()
+    {
+        $script = $this->consentReader->getScript();
+
+        return $script === '' ? '' : $this->secureRenderer->renderTag('script', [], $script, false);
+    }
+
+    /**
+     * Retrieve GTM loader html
+     *
+     * @return string
+     */
+    private function getLoaderHtml()
     {
         $snippet = $this->snippetProvider->getHtml($this->getCurrentStore());
         if (!empty($snippet)) {
