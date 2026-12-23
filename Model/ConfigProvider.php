@@ -45,6 +45,11 @@ class ConfigProvider
     public const XPATH_GTM_KEEP_COOKIE = 'stape_gtm/general/cookie_keeper';
 
     /*
+     * XPATH for Cookie Keeper waiting for marketing consent
+     */
+    public const XPATH_WAIT_FOR_MARKETING_CONSENT = 'stape_gtm/general/wait_for_marketing_consent';
+
+    /*
      * XPATH for same-origin proxy toggle
      */
     public const XPATH_SAME_ORIGIN_ACTIVE = 'stape_gtm/general/same_origin_active';
@@ -315,6 +320,23 @@ class ConfigProvider
             return false;
         }
         return $this->scopeConfig->isSetFlag(self::XPATH_GTM_KEEP_COOKIE, ScopeInterface::SCOPE_STORE, $scopeCode);
+    }
+
+    /**
+     * Check if cookie keeper should wait for marketing consent
+     *
+     * @param string|null $scopeCode
+     * @return bool
+     */
+    public function waitsForMarketingConsent($scopeCode = null)
+    {
+        return $this->isActive($scopeCode)
+            && $this->useCookieKeeper($scopeCode)
+            && $this->scopeConfig->isSetFlag(
+                self::XPATH_WAIT_FOR_MARKETING_CONSENT,
+                ScopeInterface::SCOPE_STORE,
+                $scopeCode
+            );
     }
 
     /**

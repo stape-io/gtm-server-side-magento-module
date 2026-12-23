@@ -5,6 +5,7 @@
         <stape_gtm>
             <general>
                 <same_origin_active>0</same_origin_active>
+                <wait_for_marketing_consent>0</wait_for_marketing_consent>
             </general>
             <domain_list>
                 <url><![CDATA[https://publicsuffix.org/list/public_suffix_list.dat]]></url>
