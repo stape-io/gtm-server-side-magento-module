@@ -8,6 +8,7 @@ use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Stape\Gtm\Model\ConfigProvider;
+use Stape\Gtm\Model\ConsentReader;
 use Stape\Gtm\Model\SameOrigin\ProxyContext;
 use Stape\Gtm\Model\SnippetProvider;
 
@@ -44,6 +45,11 @@ class CspObserverPlugin
     private $proxyContext;
 
     /**
+     * @var ConsentReader $consentReader
+     */
+    private $consentReader;
+
+    /**
      * Define class dependencies
      *
      * @param ConfigProvider $configProvider
@@ -52,6 +58,7 @@ class CspObserverPlugin
      * @param StoreManagerInterface $storeManager
      * @param SnippetProvider $snippetProvider
      * @param ProxyContext $proxyContext
+     * @param ConsentReader $consentReader
      */
     public function __construct(
         ConfigProvider $configProvider,
@@ -59,7 +66,8 @@ class CspObserverPlugin
         DynamicCollector $dynamicCollector,
         StoreManagerInterface $storeManager,
         SnippetProvider $snippetProvider,
-        ProxyContext $proxyContext
+        ProxyContext $proxyContext,
+        ConsentReader $consentReader
     ) {
         $this->configProvider = $configProvider;
         $this->fetchPolicyFactory = $fetchPolicyFactory;
@@ -67,10 +75,11 @@ class CspObserverPlugin
         $this->storeManager = $storeManager;
         $this->snippetProvider = $snippetProvider;
         $this->proxyContext = $proxyContext;
+        $this->consentReader = $consentReader;
     }
 
     /**
-     * Whitelist the configured GTM snippet and custom domain in the CSP policy.
+     * Whitelist the configured GTM snippet, consent reader and custom domain in the CSP policy.
      *
      * Runs around the csp_render observer (controller_front_send_response_before),
      * which fires on every request including full page cache hits. Inline
@@ -90,6 +99,7 @@ class CspObserverPlugin
 
         if ($this->configProvider->isActive()) {
             $this->addSnippetScriptHashes();
+            $this->addConsentReaderHash();
             $this->addCustomDomainPolicies();
         }
 
@@ -152,8 +162,30 @@ class CspObserverPlugin
             return;
         }
 
+        $this->addScriptHashes($matches[1]);
+    }
+
+    /**
+     * Register a script-src hash for the consent reader
+     *
+     * @return void
+     * @throws \Magento\Framework\Exception\FileSystemException
+     */
+    private function addConsentReaderHash()
+    {
+        $this->addScriptHashes([$this->consentReader->getScript()]);
+    }
+
+    /**
+     * Register a script-src hash for every non-empty inline script
+     *
+     * @param string[] $scripts Script contents
+     * @return void
+     */
+    private function addScriptHashes(array $scripts)
+    {
         $hashes = [];
-        foreach ($matches[1] as $scriptContent) {
+        foreach ($scripts as $scriptContent) {
             if ($scriptContent === '') {
                 continue;
             }
