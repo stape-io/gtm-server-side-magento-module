@@ -38,7 +38,7 @@ Restore Luma the same way, with the ID of `Magento/luma`.
 
 ## Driving it with drive.mjs
 
-- The loader and consent recipes of [GTM loader](./gtm-loader.md) run unchanged.
+- The recipes of [GTM loader](./gtm-loader.md) and [Cookie Keeper](./cookie-keeper.md) run unchanged.
 - The page is Hyvä when it loads `css/styles.css` of `Hyva/default` or `Hyva/default-csp`, and no RequireJS.
 - Data layer: the category, product and cart pages set `window.stapeDataLayer`; the home page does not.
 

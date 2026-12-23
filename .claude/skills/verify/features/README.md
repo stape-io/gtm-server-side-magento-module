@@ -45,7 +45,8 @@ GTM ID, server container URL, Custom Loader, ...) are the ones in the repo's `GL
 
 ## Features
 
-- [GTM loader](./gtm-loader.md): how the storefront loads the web GTM container: googletagmanager.com, custom domain, Custom Loader, Cookie Keeper and its wait for marketing consent.
+- [GTM loader](./gtm-loader.md): how the storefront loads the web GTM container: googletagmanager.com, custom domain, Custom Loader, Cookie Keeper.
+- [Cookie Keeper: waiting for marketing consent](./cookie-keeper.md): `_sbp` set only after the visitor grants marketing consent, and deleted on a refusal.
 - [Storefront tracking events](./storefront-tracking.md): the `*_stape` dataLayer pushes while browsing, carting and checking out.
 - [Order webhooks](./order-webhooks.md): purchase and refund webhooks to the server container URL, and "Send test webhook".
 - [Settings page](./settings-page.md): Stores > Configuration > Stape > Stape Conversion Tracking, its validation and scopes.

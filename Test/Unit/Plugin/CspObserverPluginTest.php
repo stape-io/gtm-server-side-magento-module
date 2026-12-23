@@ -152,7 +152,7 @@ class CspObserverPluginTest extends TestCase
         $configProvider->method('isActive')->willReturn($active);
         $snippetProvider = $this->createMock(SnippetProvider::class);
         $snippetProvider->method('getHtml')->willReturn(self::SNIPPET);
-        $policyFactory = $this->createMock(FetchPolicyFactory::class);
+        $policyFactory = $this->mockGenerated(FetchPolicyFactory::class);
         $policyFactory->method('create')->willReturnCallback(function (array $data) {
             return new FetchPolicy(
                 $data['id'],

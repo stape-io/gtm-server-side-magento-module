@@ -10,7 +10,7 @@
 // --tcf open|silent         an IAB TCF banner on the page, waiting for the visitor or not reporting at all
 // --late page|next          a denying default that comes after the first printed line, on this page or on the next one
 //
-// The store must have the base URL http://shop.example.localhost:<port>/ (features/gtm-loader.md):
+// The store must have the base URL http://shop.example.localhost:<port>/ (features/cookie-keeper.md):
 // browsers do not keep `_sbp` on plain localhost.
 import fs from 'node:fs';
 import path from 'node:path';

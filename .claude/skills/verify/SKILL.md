@@ -74,7 +74,7 @@ with its page URL), `<mode>.scripts.json` (script requests) and `<mode>.cookies.
 event names pushed. gtm.js from googletagmanager.com is answered with an empty script.
 
 `bin/consent.mjs` opens a page as a visitor, with or without Google Consent Mode, and prints what happens
-to `_sbp`; its recipe is **Consent on the page** in `features/gtm-loader.md`.
+to `_sbp`; its recipe is **Consent on the page** in `features/cookie-keeper.md`.
 
 For a journey with several steps, write a scratch script in the evidence directory that imports
 `open`, `settle`, `adminLogin`, `addToCart` and `capture` from `drive.mjs` (an example is in
