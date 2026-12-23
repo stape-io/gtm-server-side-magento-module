@@ -1,19 +1,30 @@
 #!/usr/bin/env node
-// Opens a storefront page as a visitor with Google Consent Mode and records what happens to `_sbp`.
+// Opens a storefront page as a visitor, with or without Google Consent Mode, and records what happens to `_sbp`.
 //
-//   node .claude/skills/verify/bin/consent.mjs <path> --out <dir> [--default denied|granted] [--update granted|denied] [--sbp <value>]
+//   node .claude/skills/verify/bin/consent.mjs <path> --out <dir> [options]
 //
-// --default  consent the page declares before any other script (none: a page without Consent Mode)
-// --update   the visitor's choice, sent once the page has loaded
-// --sbp      value of an `_sbp` the visitor already has
+// --default denied|granted  consent the page declares before any other script (none: a page without Consent Mode)
+// --update granted|denied   the visitor's choice, sent once the page has loaded; with --tcf, made in the TCF banner
+// --sbp <value>             value of an `_sbp` the visitor already has
+// --gtm runs                gtm.js reports that Google Tag Manager runs (none: it is blocked)
+// --tcf open|silent         an IAB TCF banner without Consent Mode, waiting for the visitor or not reporting at all
+// --late page|next          a denying default that comes after the first report, on this page or on the next one
 //
 // The store must have the base URL http://shop.example.localhost:<port>/ (features/gtm-loader.md):
 // browsers do not keep `_sbp` on plain localhost.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { capture, open, settle } from './drive.mjs';
 
 const ENDPOINT = '/stape_keeper/id/create';
+const STATES = {
+    default: ['denied', 'granted'],
+    update: ['granted', 'denied'],
+    gtm: ['runs'],
+    tcf: ['open', 'silent'],
+    late: ['page', 'next'],
+};
 
 function parseArgs(argv) {
     const [target, ...rest] = argv;
@@ -21,10 +32,9 @@ function parseArgs(argv) {
     for (let i = 0; i < rest.length; i += 2) {
         options[rest[i].replace(/^--/, '')] = rest[i + 1];
     }
-    const known = Object.keys(options).every((key) => ['out', 'default', 'update', 'sbp'].includes(key));
-    const states = [options.default, options.update].every((state) => [undefined, 'granted', 'denied'].includes(state));
-    if (!target?.startsWith('/') || !options.out || !known || !states) {
-        console.error('usage: consent.mjs <path> --out <dir> [--default denied|granted] [--update granted|denied] [--sbp <value>]');
+    const known = Object.entries(options).every(([key, value]) => (key in STATES ? STATES[key].includes(value) : ['out', 'sbp'].includes(key)));
+    if (!target?.startsWith('/') || !options.out || !known) {
+        console.error(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(3, 11).join('\n'));
         process.exit(2);
     }
 
@@ -37,6 +47,25 @@ function pushConsent([command, state]) {
     (function () {
         window.dataLayer.push(arguments);
     })('consent', command, { ad_storage: state, ad_user_data: state, ad_personalization: state, analytics_storage: state });
+}
+
+// Runs in the page instead of gtm.js.
+function reportGtmRunning() {
+    window.google_tag_manager = {};
+    window.addEventListener('load', () => window.dataLayer.push({ event: 'gtm.load', at: Date.now() }));
+}
+
+// Runs in the page. The consent reader only ever calls `addEventListener`.
+function installTcfBanner(state) {
+    const listeners = [];
+    const report = (eventStatus, consents) => listeners.forEach((listener) => listener({ gdprApplies: true, eventStatus, purpose: { consents } }, true));
+    window.__tcfapi = (command, version, listener) => {
+        listeners.push(listener);
+        if (state === 'open') {
+            report('cmpuishown', {});
+        }
+    };
+    window.chooseInTcfBanner = (choice) => report('useractioncomplete', { 1: choice === 'granted' });
 }
 
 const args = parseArgs(process.argv.slice(2));
@@ -58,11 +87,19 @@ const report = async (when) => {
 try {
     context.on('response', (response) => {
         if (new URL(response.url()).pathname === ENDPOINT) {
-            requests.push(`${response.request().method()} ${response.status()}`);
+            const gtmLoad = pushes.find(({ entry }) => entry?.event === 'gtm.load')?.entry.at;
+            const wait = (response.request().timing().startTime - gtmLoad) / 1000;
+            requests.push(`${response.request().method()} ${response.status()}${gtmLoad ? ` ${wait.toFixed(1)} s after gtm.load` : ''}`);
         }
     });
     if (args.default) {
         await context.addInitScript(pushConsent, ['default', args.default]);
+    }
+    if (args.gtm) {
+        await context.route('https://www.googletagmanager.com/**', (route) => route.fulfill({ contentType: 'text/javascript', body: `(${reportGtmRunning})();` }));
+    }
+    if (args.tcf) {
+        await context.addInitScript(installTcfBanner, args.tcf);
     }
     if (args.sbp) {
         await context.addCookies([{ name: '_sbp', value: args.sbp, domain: '.example.localhost', path: '/', secure: true }]);
@@ -72,11 +109,22 @@ try {
     await settle(page, 3000);
     const reader = (await answer.text()).includes('function stapeConsentReader');
     print(`page: ${page.url()} ${answer.status()}, consent reader ${reader ? 'printed' : 'not printed'}`);
-    await report(args.default ? `default ${args.default}` : 'no consent signal');
+    await report(args.default ? `default ${args.default}` : args.tcf ? `TCF banner ${args.tcf}` : 'no consent signal');
     if (args.update) {
-        await page.evaluate(pushConsent, ['update', args.update]);
+        await (args.tcf ? page.evaluate((choice) => window.chooseInTcfBanner(choice), args.update) : page.evaluate(pushConsent, ['update', args.update]));
         await page.waitForTimeout(3000);
-        await report(`update ${args.update}`);
+        await report(`${args.tcf ? 'TCF banner' : 'update'} ${args.update}`);
+    }
+    if (args.late === 'page') {
+        await page.evaluate(pushConsent, ['default', 'denied']);
+        await page.waitForTimeout(3000);
+        await report('default denied later on the page');
+    }
+    if (args.late === 'next') {
+        await context.addInitScript(pushConsent, ['default', 'denied']);
+        await page.reload({ timeout: 180_000 });
+        await settle(page, 3000);
+        await report('default denied on the next page');
     }
     await capture(page, args.out, 'consent', { pushes, scripts });
     fs.writeFileSync(path.join(args.out, 'consent.txt'), `${proof.join('\n')}\n`);

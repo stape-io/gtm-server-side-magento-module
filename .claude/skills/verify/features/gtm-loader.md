@@ -15,7 +15,8 @@ Loader reads to restore the visitor's identity in Safari.
 - `cookie-keeper-consent` with **Wait for marketing consent** on, no storefront response sets `_sbp`;
   `POST /stape_keeper/id/create` sets it when the visitor has none. The page carries the consent reader,
   a script before the loader that sends this POST once `ad_storage` is granted, or when Google Tag Manager
-  runs and the page gives no consent signal at all, and deletes `_sbp` on a refusal.
+  runs and the page gives no consent signal at all, and deletes `_sbp` on a refusal. On a page without
+  Google Consent Mode an IAB TCF banner's Purpose 1 stands in for `ad_storage`.
 - `loader-off` no snippet and no dataLayer bootstrap while the module is inactive or the ID is empty.
 
 ## How to get to it (user POV)
@@ -80,15 +81,28 @@ Preconditions:
   | Visitor | Options | `_sbp` at the end | Endpoint requests |
   | --- | --- | --- | --- |
   | grants | `--default denied --update granted` | `<64 hex> (.example.localhost)` | `POST 204` |
-  | grants again | `--default denied --update granted --sbp mine` | `mine` | `none` |
+  | grants again | `--default denied --update granted --sbp mine` | `mine (.example.localhost)` | `none` |
   | refuses | `--default denied --update denied --sbp mine` | `none` | `none` |
-  | returns, has not chosen on this page | `--default denied --sbp mine` | `mine` | `none` |
+  | returns, has not chosen on this page | `--default denied --sbp mine` | `mine (.example.localhost)` | `none` |
   | returns, granted by default | `--default granted` | `<64 hex> (.example.localhost)` | `POST 204` |
+  | no signal, GTM runs | `--gtm runs` | `<64 hex> (.example.localhost)` | `POST 204 <s> s after gtm.load` |
+  | no signal, GTM blocked | no options | `none` | `none` |
+  | no signal, then denied by default on the page | `--gtm runs --late page` | `none` | `POST 204 <s> s after gtm.load` |
+  | no signal, then denied by default on the next page | `--gtm runs --late next` | `none` | `POST 204 <s> s after gtm.load` |
+  | accepts in a TCF banner | `--gtm runs --tcf open --update granted` | `<64 hex> (.example.localhost)` | `POST 204 <s> s after gtm.load` |
+  | refuses in a TCF banner | `--gtm runs --tcf open --update denied --sbp mine` | `none` | `none` |
+  | TCF banner never reports | `--gtm runs --tcf silent` | `none` | `none` |
 
-  Each run prints the page (`200, consent reader printed`), then a line with `_sbp` and the endpoint requests
-  after the default and another after the update, and keeps them in `consent.txt`. After the denying default
-  `_sbp` is what the visitor came with, and there is no request yet. Doctor's storefront line fails while the
-  store has this host.
+  Each run prints the page (`200, consent reader printed`), then `_sbp` and the endpoint requests: once after the
+  page has loaded and again after what `--update` or `--late` adds. `consent.txt` keeps the lines. After a denying
+  default or an open TCF banner the first line has the `_sbp` the visitor came with and no request; without a signal
+  it has a new `<64 hex>`, which a later denying default deletes. `<s>` is about 2 without a signal, and the moment of
+  the choice in a TCF banner. Doctor's storefront line fails while the store has this host.
+
+  Magento's own Cookie Restriction Mode is not a consent signal: after
+  `$V/verify-env magento config:set web/cookie/cookie_restriction 1` and `$V/verify-env magento cache:flush`, the
+  visitor `--gtm runs` still prints a new `<64 hex>` and the `POST 204`, and
+  `grep 'We use cookies' "$DIR/<visitor>/consent.aria.yml"` finds Magento's notice. Set it back to 0 the same way.
 
   Restore the host: both base URLs back to `http://localhost:<port>/`, then `cache:flush`. Restore the settings in
   two saves: first **Wait for marketing consent** to No, then **Cookie Keeper** to No and Custom Loader to
@@ -111,8 +125,6 @@ Preconditions:
   A real Custom Loader journey needs a real Stape container identifier.
 - On `localhost` the `_sbp` domain is `.`, so browsers drop the cookie and `cookies.json` never holds
   it. Read it from the response headers, or give the store a real-looking base URL (**Consent on the page**).
-- `gtm.js` is answered empty, so Google Tag Manager never runs here and the request of a page without any
-  consent signal cannot be seen: `consent.mjs` without `--default` ends with `_sbp none`.
 - With **Wait for marketing consent** on No, every response sets `_sbp`, the endpoint's 204 included.
 - Full page cache is on. A settings save only marks Page Cache as invalidated (System > Cache Management) and
   the old pages are served until it is refreshed; after a save or a `config:set`, run
