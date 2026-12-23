@@ -4,39 +4,28 @@ namespace Stape\Gtm\Plugin;
 
 use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\HTTP\PhpEnvironment\RemoteAddress;
-use Magento\Framework\Stdlib\Cookie\CookieMetadataFactory;
-use Magento\Framework\Stdlib\CookieManagerInterface;
-use Magento\Store\Model\StoreManagerInterface;
 use Stape\Gtm\Model\ConfigProvider;
+use Stape\Gtm\Model\SbpCookie;
 use Magento\Framework\App\Response\Http as HttpResponse;
-use Magento\Framework\App\RequestInterface as HttpRequest;
-use Magento\Framework\App\CacheInterface;
-use Pdp\Domain;
-use Pdp\Rules;
 
 class HttpPlugin
 {
-    public const CACHE_TAG = 'STAPE_COOKIE_DOMAIN';
+    public const CACHE_TAG = SbpCookie::DOMAIN_CACHE_TAG;
 
     /*
      * Cookie name
      */
-    public const COOKIE_NAME = '_sbp';
+    public const COOKIE_NAME = SbpCookie::NAME;
 
     /*
      * Cookie lifetime
      */
-    public const COOKIE_LIFETIME = 63072000;
+    public const COOKIE_LIFETIME = SbpCookie::LIFETIME;
 
     /**
-     * @var CookieManagerInterface $cookieManager
+     * @var SbpCookie $sbpCookie
      */
-    private $cookieManager;
-
-    /**
-     * @var CookieMetadataFactory $cookieMetaDataFactory
-     */
-    private $cookieMetaDataFactory;
+    private $sbpCookie;
 
     /**
      * @var ConfigProvider $config
@@ -54,50 +43,23 @@ class HttpPlugin
     private $encryptor;
 
     /**
-     * @var HttpRequest $request
-     */
-    private $request;
-
-    /**
-     * @var CacheInterface $cache
-     */
-    private $cache;
-
-    /**
-     * @var StoreManagerInterface $storeManager
-     */
-    protected $storeManager;
-
-    /**
      * Define class dependencies
      *
-     * @param CookieManagerInterface $cookieManager
-     * @param CookieMetadataFactory $cookieMetadataFactory
+     * @param SbpCookie $sbpCookie
      * @param RemoteAddress $remoteAddress
      * @param ConfigProvider $configProvider
      * @param EncryptorInterface $encryptor
-     * @param HttpRequest $request
-     * @param CacheInterface $cache
-     * @param StoreManagerInterface $storeManager
      */
     public function __construct(
-        CookieManagerInterface $cookieManager,
-        CookieMetadataFactory $cookieMetadataFactory,
+        SbpCookie $sbpCookie,
         RemoteAddress $remoteAddress,
         ConfigProvider $configProvider,
-        EncryptorInterface $encryptor,
-        HttpRequest $request,
-        CacheInterface $cache,
-        StoreManagerInterface $storeManager
+        EncryptorInterface $encryptor
     ) {
-        $this->cookieManager = $cookieManager;
-        $this->cookieMetaDataFactory = $cookieMetadataFactory;
+        $this->sbpCookie = $sbpCookie;
         $this->config = $configProvider;
         $this->remoteAddress = $remoteAddress;
         $this->encryptor = $encryptor;
-        $this->request = $request;
-        $this->cache = $cache;
-        $this->storeManager = $storeManager;
     }
 
     /**
@@ -115,46 +77,6 @@ class HttpPlugin
     }
 
     /**
-     * Retrieve cache key
-     *
-     * @return string
-     * @throws \Magento\Framework\Exception\NoSuchEntityException
-     */
-    protected function getCacheKey()
-    {
-        return implode('_', [self::CACHE_TAG, '_STORE_', $this->storeManager->getStore()->getId()]);
-    }
-
-    /**
-     * Retrieve cookie domain
-     *
-     * @return string
-     */
-    private function getCookieDomain()
-    {
-        try {
-
-            if ($cacheValue = $this->cache->load($this->getCacheKey())) {
-                return $cacheValue;
-            }
-
-            $domainListUrl = (string) $this->config->getDomainListUrl();
-            if ($domainListUrl === '') {
-                return $this->request->getHttpHost();
-            }
-
-            $publicSuffixList = Rules::fromPath($domainListUrl);
-            $domain = Domain::fromIDNA2008($this->request->getHttpHost());
-            $result = $publicSuffixList->resolve($domain);
-            $cacheValue = $result->registrableDomain()->toString();
-            $this->cache->save($cacheValue, $this->getCacheKey());
-            return $cacheValue;
-        } catch (\Throwable $e) {
-            return $this->request->getHttpHost();
-        }
-    }
-
-    /**
      * Setting _sbp cookie
      *
      * @param HttpResponse $subject
@@ -165,26 +87,15 @@ class HttpPlugin
      */
     public function beforeSendResponse(HttpResponse $subject)
     {
-        $isEnabled = $this->config->isActive() && $this->config->useCookieKeeper();
-        if (!$isEnabled && $this->cookieManager->getCookie(self::COOKIE_NAME) === null) {
+        if (!$this->config->isActive() || !$this->config->useCookieKeeper()) {
+            $this->sbpCookie->delete();
             return;
         }
 
-        $metadata = $this->cookieMetaDataFactory->createPublicCookieMetadata()
-            ->setHttpOnly(false)
-            ->setSecure(true)
-            ->setDuration(self::COOKIE_LIFETIME)
-            ->setPath('/')
-            ->setDomain('.' . $this->getCookieDomain());
-
-        if (!$isEnabled) {
-            $this->cookieManager->deleteCookie(self::COOKIE_NAME, $metadata);
+        if ($this->config->waitsForMarketingConsent()) {
             return;
         }
 
-        $cookieValue = $this->cookieManager->getCookie(self::COOKIE_NAME, $this->generateCookieValue());
-
-        /** @var \Magento\Framework\App\Request\Http $request */
-        $this->cookieManager->setPublicCookie(self::COOKIE_NAME, $cookieValue, $metadata);
+        $this->sbpCookie->set($this->sbpCookie->get() ?? $this->generateCookieValue());
     }
 }

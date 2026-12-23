@@ -11,6 +11,7 @@ use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Controller\Result\Raw;
 use Magento\Framework\Controller\Result\RawFactory;
 use Magento\Framework\Escaper;
+use Magento\Framework\Exception\NotFoundException;
 use Magento\Framework\Session\Config\ConfigInterface as SessionConfig;
 use Magento\Store\Model\StoreManagerInterface;
 use Psr\Http\Message\UriFactoryInterface;
@@ -224,10 +225,13 @@ class Proxy implements ActionInterface, CsrfAwareActionInterface
      * Execute controller logic
      *
      * @return Raw
+     * @throws NotFoundException
      */
     public function execute()
     {
-        $this->proxyContext->markActive();
+        if (!$this->proxyContext->isActive()) {
+            throw new NotFoundException(__('Page not found.'));
+        }
 
         // test probe short-circuit: never forwarded upstream
         $testUid = $this->request->getParam('test-uid');

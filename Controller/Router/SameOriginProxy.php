@@ -7,6 +7,7 @@ use Magento\Framework\App\ActionInterface;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\App\RouterInterface;
 use Stape\Gtm\Model\ConfigProvider;
+use Stape\Gtm\Model\SameOrigin\ProxyContext;
 
 /**
  * Matches requests under the merchant-configured same-origin proxy path.
@@ -33,17 +34,25 @@ class SameOriginProxy implements RouterInterface
     private $configProvider;
 
     /**
+     * @var ProxyContext $proxyContext
+     */
+    private $proxyContext;
+
+    /**
      * Define class dependencies
      *
      * @param ActionFactory $actionFactory
      * @param ConfigProvider $configProvider
+     * @param ProxyContext $proxyContext
      */
     public function __construct(
         ActionFactory $actionFactory,
-        ConfigProvider $configProvider
+        ConfigProvider $configProvider,
+        ProxyContext $proxyContext
     ) {
         $this->actionFactory = $actionFactory;
         $this->configProvider = $configProvider;
+        $this->proxyContext = $proxyContext;
     }
 
     /**
@@ -71,6 +80,7 @@ class SameOriginProxy implements RouterInterface
         }
 
         $request->setParam(self::PARAM_SUB_PATH, $matches[1] ?? '');
+        $this->proxyContext->markActive();
 
         return $this->actionFactory->create(\Stape\Gtm\Controller\SameOrigin\Proxy::class);
     }

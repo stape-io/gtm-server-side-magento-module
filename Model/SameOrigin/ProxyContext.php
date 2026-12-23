@@ -13,8 +13,9 @@ use Magento\Framework\ObjectManager\ResetAfterRequestInterface;
  * This is a DI-shared marker rather than a request parameter because a request parameter
  * (query string, header, route param) would be spoofable from any page and would become a
  * way for a visitor to suppress the store's CSP header on arbitrary storefront requests.
- * Only Controller\SameOrigin\Proxy itself is in a position to call markActive(), so the flag
- * can only ever be true for the request it actually applies to.
+ * Only Controller\Router\SameOriginProxy calls markActive(), once the request path matches the
+ * configured proxy path, so the flag can only ever be true for the request it actually applies
+ * to. Controller\SameOrigin\Proxy answers no other request, the module's own route included.
  */
 class ProxyContext implements ResetAfterRequestInterface
 {
