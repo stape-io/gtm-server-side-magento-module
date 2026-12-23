@@ -7,9 +7,9 @@ use Magento\Framework\App\Request\Http as HttpRequest;
 /**
  * Marks a request as served by the same-origin proxy.
  *
- * The mark is request metadata: a visitor could send a request parameter and so remove
- * the store's CSP header. Magento clears the metadata when a long-lived process reuses
- * the request object.
+ * The mark is request metadata, not a parameter, because a visitor could send a parameter
+ * and so remove the store's CSP header. Magento clears the metadata when a long-lived
+ * process reuses the request object.
  */
 class ProxyContext
 {

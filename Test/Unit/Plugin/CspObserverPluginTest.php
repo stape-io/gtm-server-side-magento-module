@@ -62,7 +62,7 @@ class CspObserverPluginTest extends TestCase
         $this->assertTrue($this->rendersCspHeader($this->createRequest()));
     }
 
-    public function testProxiedResponseHasNoCspHeader(): void
+    public function testProxiedRequestGetsNoCspHeader(): void
     {
         $request = $this->createRequest();
         $this->failProxying($request);
