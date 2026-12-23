@@ -2,54 +2,42 @@
 
 namespace Stape\Gtm\Model\SameOrigin;
 
-use Magento\Framework\ObjectManager\ResetAfterRequestInterface;
+use Magento\Framework\App\Request\Http as HttpRequest;
 
 /**
- * Request-scoped marker for a same-origin proxy passthrough response.
+ * Marks a request whose response is served by the same-origin proxy: a passthrough
+ * of upstream container bytes rather than Magento-rendered storefront HTML.
  *
- * Flags that the current response is being served by the same-origin proxy — a passthrough
- * of upstream container bytes — rather than being Magento-rendered storefront HTML.
- *
- * This is a DI-shared marker rather than a request parameter because a request parameter
- * (query string, header, route param) would be spoofable from any page and would become a
- * way for a visitor to suppress the store's CSP header on arbitrary storefront requests.
- * Only Controller\SameOrigin\Proxy itself is in a position to call markActive(), so the flag
- * can only ever be true for the request it actually applies to.
+ * The mark is request metadata, not a request parameter: a visitor could send a parameter
+ * and so suppress the store's CSP header on any page. Magento clears the metadata when
+ * a long-lived process reuses the request object.
  */
-class ProxyContext implements ResetAfterRequestInterface
+class ProxyContext
 {
-    /**
-     * @var bool $active
+    /*
+     * Request metadata key
      */
-    private $active = false;
+    private const METADATA_KEY = 'stape_gtm_same_origin_proxy';
 
     /**
-     * Mark the current request as a same-origin proxy passthrough
+     * Mark the request as a same-origin proxy passthrough
      *
+     * @param HttpRequest $request
      * @return void
      */
-    public function markActive()
+    public function markActive(HttpRequest $request)
     {
-        $this->active = true;
+        $request->setMetadata(self::METADATA_KEY, true);
     }
 
     /**
-     * Check whether the current request is a same-origin proxy passthrough
+     * Check whether the request is a same-origin proxy passthrough
      *
+     * @param HttpRequest $request
      * @return bool
      */
-    public function isActive()
+    public function isActive(HttpRequest $request)
     {
-        return $this->active;
-    }
-
-    /**
-     * Reset state between requests when running under a long-lived process
-     *
-     * @return void
-     */
-    public function _resetState(): void
-    {
-        $this->active = false;
+        return $request->getMetadata(self::METADATA_KEY, false);
     }
 }
