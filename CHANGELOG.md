@@ -1,5 +1,9 @@
 # Changelog
 
+Unreleased
+- Fixed missing or incorrect shopper cookies in purchase webhooks sent after checkout.
+- Purchase webhooks now time out after three seconds and are marked as processed only after a successful HTTP response.
+
 v1.0.46
 - fixed storefront crash when the domain list URL is empty, the cookie domain now falls back to the store host;
 - fixed the cookie plugin running when the module or Cookie Keeper is disabled;

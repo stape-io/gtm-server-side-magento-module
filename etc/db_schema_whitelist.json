@@ -1,0 +1,17 @@
+{
+    "stape_gtm_order_cookies": {
+        "column": {
+            "order_id": true,
+            "cookies": true,
+            "created_at": true,
+            "expires_at": true
+        },
+        "index": {
+            "STAPE_GTM_ORDER_COOKIES_EXPIRES_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "STAPE_GTM_ORDER_COOKIES_ORDER_ID_SALES_ORDER_ENTITY_ID": true
+        }
+    }
+}
