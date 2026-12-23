@@ -54,7 +54,7 @@ class Adapter
         ConfigProvider          $configProvider,
         LoggerInterface         $logger,
         Converter               $converter,
-        RequestInterfaceFactory $requestFactory,
+        RequestInterfaceFactory $requestFactory
     ) {
         $this->client = $client;
         $this->configProvider = $configProvider;
