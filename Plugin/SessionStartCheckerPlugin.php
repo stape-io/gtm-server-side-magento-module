@@ -4,7 +4,7 @@ namespace Stape\Gtm\Plugin;
 
 use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\Session\SessionStartChecker;
-use Stape\Gtm\Model\IdEndpoint;
+use Stape\Gtm\Model\SbpEndpoint;
 
 class SessionStartCheckerPlugin
 {
@@ -14,22 +14,22 @@ class SessionStartCheckerPlugin
     private $request;
 
     /**
-     * @var IdEndpoint $idEndpoint
+     * @var SbpEndpoint $sbpEndpoint
      */
-    private $idEndpoint;
+    private $sbpEndpoint;
 
     /**
      * Define class dependencies
      *
      * @param HttpRequest $request
-     * @param IdEndpoint $idEndpoint
+     * @param SbpEndpoint $sbpEndpoint
      */
     public function __construct(
         HttpRequest $request,
-        IdEndpoint $idEndpoint
+        SbpEndpoint $sbpEndpoint
     ) {
         $this->request = $request;
-        $this->idEndpoint = $idEndpoint;
+        $this->sbpEndpoint = $sbpEndpoint;
     }
 
     /**
@@ -45,6 +45,6 @@ class SessionStartCheckerPlugin
      */
     public function afterCheck(SessionStartChecker $subject, $result)
     {
-        return $result && !$this->idEndpoint->isRequested($this->request);
+        return $result && !$this->sbpEndpoint->isRequested($this->request);
     }
 }

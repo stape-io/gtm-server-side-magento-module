@@ -9,15 +9,9 @@ use Magento\Framework\Stdlib\CookieManagerInterface;
 
 class CookieManager implements CookieManagerInterface
 {
-    /**
-     * @var array $received
-     */
-    private $received;
+    private array $received;
 
-    /**
-     * @var array $sent
-     */
-    public $sent = [];
+    public array $sent = [];
 
     public function __construct(array $received)
     {

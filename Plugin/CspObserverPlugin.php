@@ -179,13 +179,13 @@ class CspObserverPlugin
     /**
      * Register a script-src hash for every non-empty inline script
      *
-     * @param string[] $scripts Script contents
+     * @param string[] $scriptContents
      * @return void
      */
-    private function addScriptHashes(array $scripts)
+    private function addScriptHashes(array $scriptContents)
     {
         $hashes = [];
-        foreach ($scripts as $scriptContent) {
+        foreach ($scriptContents as $scriptContent) {
             if ($scriptContent === '') {
                 continue;
             }

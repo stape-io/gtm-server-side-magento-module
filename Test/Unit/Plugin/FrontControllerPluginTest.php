@@ -6,7 +6,7 @@ use Magento\Framework\App\FrontControllerInterface;
 use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\App\ResponseInterface;
 use Stape\Gtm\Model\Http\NotCacheableResponse;
-use Stape\Gtm\Model\IdEndpoint;
+use Stape\Gtm\Model\SbpEndpoint;
 use Stape\Gtm\Plugin\FrontControllerPlugin;
 use Stape\Gtm\Test\Unit\CreatesRequest;
 use Stape\Gtm\Test\Unit\Fake\CookieManager;
@@ -141,7 +141,7 @@ class FrontControllerPluginTest extends SbpCookieTestCase
         $configProvider = $this->createConfigProvider(true, true, $waits);
 
         return new FrontControllerPlugin(
-            new IdEndpoint(),
+            new SbpEndpoint(),
             $configProvider,
             $this->createSbpCookie($configProvider, $cookieManager),
             $response

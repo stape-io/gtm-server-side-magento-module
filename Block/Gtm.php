@@ -278,7 +278,7 @@ class Gtm extends \Magento\Framework\View\Element\Template
     }
 
     /**
-     * Retrieve GTM snippet html, with the consent reader before the loader
+     * Retrieve GTM snippet html
      *
      * @return string
      */
@@ -288,7 +288,7 @@ class Gtm extends \Magento\Framework\View\Element\Template
     }
 
     /**
-     * Retrieve consent reader html, empty while the store does not wait for marketing consent
+     * Retrieve consent reader html
      *
      * @return string
      */

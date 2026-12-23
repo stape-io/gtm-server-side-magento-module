@@ -33,11 +33,11 @@ The Stape power-up that restores a visitor's tracking cookies when the browser c
 _Avoid_: keep cookie
 
 **Consent reader**:
-The script the storefront page carries while Wait for marketing consent is on: it asks the store for `_sbp` once the visitor grants marketing consent, or when the page gives no consent signal at all, and deletes `_sbp` after a refusal.
+The script the storefront page carries while Wait for marketing consent is on: it asks the store for `_sbp` once the visitor grants marketing consent, or when Google Tag Manager runs and the page gives no consent signal at all, and deletes `_sbp` after a refusal.
 _Avoid_: consent banner, CMP (for this script)
 
 ### Settings
 
 **Wait for marketing consent**:
-The setting that stops storefront responses from setting `_sbp`; the page asks for the cookie once the visitor grants marketing consent, or when the page gives no consent signal at all.
+The setting that stops storefront responses from setting `_sbp`; the page asks for the cookie once the visitor grants marketing consent, or when Google Tag Manager runs and the page gives no consent signal at all.
 _Avoid_: Consent Mode setting, Cookie Restriction Mode

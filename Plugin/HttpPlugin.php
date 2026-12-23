@@ -21,7 +21,7 @@ class HttpPlugin
     private $config;
 
     /**
-     * @var \Magento\Framework\App\HttpRequestInterface $request
+     * @var RemoteAddress $remoteAddress
      */
     private $remoteAddress;
 

@@ -6,15 +6,15 @@ use Magento\Framework\App\FrontControllerInterface;
 use Magento\Framework\App\RequestInterface;
 use Stape\Gtm\Model\ConfigProvider;
 use Stape\Gtm\Model\Http\NotCacheableResponse;
-use Stape\Gtm\Model\IdEndpoint;
 use Stape\Gtm\Model\SbpCookie;
+use Stape\Gtm\Model\SbpEndpoint;
 
 class FrontControllerPlugin
 {
     /**
-     * @var IdEndpoint $idEndpoint
+     * @var SbpEndpoint $sbpEndpoint
      */
-    private $idEndpoint;
+    private $sbpEndpoint;
 
     /**
      * @var ConfigProvider $configProvider
@@ -34,18 +34,18 @@ class FrontControllerPlugin
     /**
      * Define class dependencies
      *
-     * @param IdEndpoint $idEndpoint
+     * @param SbpEndpoint $sbpEndpoint
      * @param ConfigProvider $configProvider
      * @param SbpCookie $sbpCookie
      * @param NotCacheableResponse $notCacheableResponse
      */
     public function __construct(
-        IdEndpoint $idEndpoint,
+        SbpEndpoint $sbpEndpoint,
         ConfigProvider $configProvider,
         SbpCookie $sbpCookie,
         NotCacheableResponse $notCacheableResponse
     ) {
-        $this->idEndpoint = $idEndpoint;
+        $this->sbpEndpoint = $sbpEndpoint;
         $this->configProvider = $configProvider;
         $this->sbpCookie = $sbpCookie;
         $this->notCacheableResponse = $notCacheableResponse;
@@ -68,7 +68,7 @@ class FrontControllerPlugin
      */
     public function aroundDispatch(FrontControllerInterface $subject, callable $proceed, RequestInterface $request)
     {
-        if (!$this->idEndpoint->isRequested($request)) {
+        if (!$this->sbpEndpoint->isRequested($request)) {
             return $proceed($request);
         }
 

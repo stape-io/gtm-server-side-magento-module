@@ -8,7 +8,7 @@ use Magento\Framework\UrlInterface;
 use Stape\Gtm\Model\ConfigProvider;
 use Stape\Gtm\Model\ConsentReader;
 use Stape\Gtm\Model\Http\UriFactory;
-use Stape\Gtm\Model\IdEndpoint;
+use Stape\Gtm\Model\SbpEndpoint;
 
 trait CreatesConsentReader
 {
@@ -23,7 +23,7 @@ trait CreatesConsentReader
         $moduleDirReader->method('getModuleDir')->with('view', 'Stape_Gtm')->willReturn(dirname(__DIR__, 2) . '/view');
 
         $urlBuilder = $this->createMock(UrlInterface::class);
-        $urlBuilder->method('getDirectUrl')->with(IdEndpoint::PATH)->willReturn($storeUrl . IdEndpoint::PATH);
+        $urlBuilder->method('getDirectUrl')->with(SbpEndpoint::PATH)->willReturn($storeUrl . SbpEndpoint::PATH);
 
         return new ConsentReader(
             $configProvider,

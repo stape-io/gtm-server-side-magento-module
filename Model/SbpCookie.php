@@ -10,24 +10,10 @@ use Magento\Store\Model\StoreManagerInterface;
 use Pdp\Domain;
 use Pdp\Rules;
 
-/**
- * The _sbp cookie, which holds the visitor ID for Cookie Keeper
- */
 class SbpCookie
 {
-    /*
-     * Cookie name
-     */
     private const NAME = '_sbp';
-
-    /*
-     * Cookie lifetime
-     */
     private const LIFETIME = 63072000;
-
-    /*
-     * Cache key prefix for the cookie domain
-     */
     private const DOMAIN_CACHE_KEY_PREFIX = 'STAPE_COOKIE_DOMAIN';
 
     /**

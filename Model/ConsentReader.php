@@ -8,14 +8,8 @@ use Magento\Framework\Module\Dir\Reader as ModuleDirReader;
 use Magento\Framework\UrlInterface;
 use Psr\Http\Message\UriFactoryInterface;
 
-/**
- * The inline script that sets and deletes the _sbp cookie with the visitor's marketing consent
- */
 class ConsentReader
 {
-    /*
-     * Script shared by the Stape plugins, relative to the module's view directory
-     */
     private const FILE = 'base/templates/html/gtm/consent-reader.js';
 
     /**
@@ -44,8 +38,6 @@ class ConsentReader
     private $uriFactory;
 
     /**
-     * Script text, built once per request
-     *
      * @var string|null $script
      */
     private $script;
@@ -74,10 +66,9 @@ class ConsentReader
     }
 
     /**
-     * Retrieve the script text, empty while the store does not wait for marketing consent
+     * Retrieve the script text
      *
-     * The page can come from a cache, so the text holds nothing about the visitor or the requested host. The
-     * browser works out the domains _sbp can have been set on: the host of the page and its parents.
+     * The page can come from a cache, so the text holds nothing about the visitor or the requested host.
      *
      * @return string
      * @throws \Magento\Framework\Exception\FileSystemException
@@ -122,12 +113,12 @@ JS;
     }
 
     /**
-     * Retrieve the endpoint's path on the host of the page, store code and subfolder included
+     * Retrieve the endpoint's path on the host of the page
      *
      * @return string
      */
     private function getEndpointPath()
     {
-        return $this->uriFactory->createUri($this->urlBuilder->getDirectUrl(IdEndpoint::PATH))->getPath();
+        return $this->uriFactory->createUri($this->urlBuilder->getDirectUrl(SbpEndpoint::PATH))->getPath();
     }
 }
