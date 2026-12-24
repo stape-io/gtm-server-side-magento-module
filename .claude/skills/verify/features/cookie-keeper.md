@@ -41,6 +41,9 @@ Recipes:
   - It opens no session: `curl -si -X POST $S/stape_keeper/id/create | grep -ci '^set-cookie: PHPSESSID'` → `0`,
     also with `-H 'Cookie: PHPSESSID=abcdefgh12345678'`. A session it opened would be written back over an add
     to cart that ran at the same time.
+  - It answers before core's plugins:
+    `curl -si -X POST $S/stape_keeper/id/create | grep -ciE '^set-cookie: (private_content_version|form_key)='` → `0`.
+    Without `sortOrder="-1"` in `etc/frontend/di.xml` it is `1`, and Hyvä reloads the customer's sections after a grant.
   - It keeps the page variant of a visitor with a session and another currency. Allow USD, which has a rate
     in every new Magento store, and take the setting back at the end:
 
