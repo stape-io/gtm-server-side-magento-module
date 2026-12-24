@@ -2,19 +2,13 @@
 
 namespace Stape\Gtm\Model;
 
-use Magento\Framework\App\CacheInterface;
-use Magento\Framework\App\RequestInterface as HttpRequest;
 use Magento\Framework\Stdlib\Cookie\CookieMetadataFactory;
 use Magento\Framework\Stdlib\CookieManagerInterface;
-use Magento\Store\Model\StoreManagerInterface;
-use Pdp\Domain;
-use Pdp\Rules;
 
 class SbpCookie
 {
     private const NAME = '_sbp';
     private const LIFETIME = 63072000;
-    private const DOMAIN_CACHE_KEY_PREFIX = 'STAPE_COOKIE_DOMAIN';
 
     /**
      * @var CookieManagerInterface $cookieManager
@@ -27,49 +21,25 @@ class SbpCookie
     private $cookieMetadataFactory;
 
     /**
-     * @var ConfigProvider $configProvider
+     * @var CookieDomain $cookieDomain
      */
-    private $configProvider;
-
-    /**
-     * @var HttpRequest $request
-     */
-    private $request;
-
-    /**
-     * @var CacheInterface $cache
-     */
-    private $cache;
-
-    /**
-     * @var StoreManagerInterface $storeManager
-     */
-    private $storeManager;
+    private $cookieDomain;
 
     /**
      * Define class dependencies
      *
      * @param CookieManagerInterface $cookieManager
      * @param CookieMetadataFactory $cookieMetadataFactory
-     * @param ConfigProvider $configProvider
-     * @param HttpRequest $request
-     * @param CacheInterface $cache
-     * @param StoreManagerInterface $storeManager
+     * @param CookieDomain $cookieDomain
      */
     public function __construct(
         CookieManagerInterface $cookieManager,
         CookieMetadataFactory $cookieMetadataFactory,
-        ConfigProvider $configProvider,
-        HttpRequest $request,
-        CacheInterface $cache,
-        StoreManagerInterface $storeManager
+        CookieDomain $cookieDomain
     ) {
         $this->cookieManager = $cookieManager;
         $this->cookieMetadataFactory = $cookieMetadataFactory;
-        $this->configProvider = $configProvider;
-        $this->request = $request;
-        $this->cache = $cache;
-        $this->storeManager = $storeManager;
+        $this->cookieDomain = $cookieDomain;
     }
 
     /**
@@ -138,45 +108,6 @@ class SbpCookie
             ->setSecure(true)
             ->setDuration(self::LIFETIME)
             ->setPath('/')
-            ->setDomain('.' . $this->getDomain());
-    }
-
-    /**
-     * Retrieve cache key
-     *
-     * @return string
-     * @throws \Magento\Framework\Exception\NoSuchEntityException
-     */
-    private function getDomainCacheKey()
-    {
-        return implode('_', [self::DOMAIN_CACHE_KEY_PREFIX, '_STORE_', $this->storeManager->getStore()->getId()]);
-    }
-
-    /**
-     * Retrieve cookie domain
-     *
-     * @return string
-     */
-    private function getDomain()
-    {
-        try {
-            if ($cacheValue = $this->cache->load($this->getDomainCacheKey())) {
-                return $cacheValue;
-            }
-
-            $domainListUrl = (string) $this->configProvider->getDomainListUrl();
-            if ($domainListUrl === '') {
-                return $this->request->getHttpHost();
-            }
-
-            $publicSuffixList = Rules::fromPath($domainListUrl);
-            $domain = Domain::fromIDNA2008($this->request->getHttpHost());
-            $result = $publicSuffixList->resolve($domain);
-            $cacheValue = $result->registrableDomain()->toString();
-            $this->cache->save($cacheValue, $this->getDomainCacheKey());
-            return $cacheValue;
-        } catch (\Throwable $e) {
-            return $this->request->getHttpHost();
-        }
+            ->setDomain('.' . $this->cookieDomain->getDomain());
     }
 }

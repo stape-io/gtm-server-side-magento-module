@@ -50,7 +50,7 @@ class HttpPluginTest extends SbpCookieTestCase
         $encryptor->method('hash')->willReturn(self::NEW_VALUE);
 
         return new HttpPlugin(
-            $this->createSbpCookie($configProvider, $cookieManager),
+            $this->createSbpCookie($cookieManager),
             $this->createMock(RemoteAddress::class),
             $configProvider,
             $encryptor

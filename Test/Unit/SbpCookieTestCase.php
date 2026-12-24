@@ -2,14 +2,11 @@
 
 namespace Stape\Gtm\Test\Unit;
 
-use Magento\Framework\App\CacheInterface;
-use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\Stdlib\Cookie\CookieMetadataFactory;
 use Magento\Framework\Stdlib\Cookie\PublicCookieMetadata;
-use Magento\Store\Api\Data\StoreInterface;
-use Magento\Store\Model\StoreManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Stape\Gtm\Model\ConfigProvider;
+use Stape\Gtm\Model\CookieDomain;
 use Stape\Gtm\Model\SbpCookie;
 use Stape\Gtm\Test\Unit\Fake\CookieManager;
 
@@ -35,27 +32,15 @@ abstract class SbpCookieTestCase extends TestCase
         return $configProvider;
     }
 
-    protected function createSbpCookie(ConfigProvider $configProvider, CookieManager $cookieManager): SbpCookie
+    protected function createSbpCookie(CookieManager $cookieManager): SbpCookie
     {
         $metadataFactory = $this->createMock(CookieMetadataFactory::class);
         $metadataFactory->method('createPublicCookieMetadata')->willReturn(new PublicCookieMetadata());
 
-        $store = $this->createMock(StoreInterface::class);
-        $store->method('getId')->willReturn(1);
-        $storeManager = $this->createMock(StoreManagerInterface::class);
-        $storeManager->method('getStore')->willReturn($store);
+        $cookieDomain = $this->createMock(CookieDomain::class);
+        $cookieDomain->method('getDomain')->willReturn('example.co.uk');
 
-        $cache = $this->createMock(CacheInterface::class);
-        $cache->method('load')->with('STAPE_COOKIE_DOMAIN__STORE__1')->willReturn('example.co.uk');
-
-        return new SbpCookie(
-            $cookieManager,
-            $metadataFactory,
-            $configProvider,
-            $this->createMock(HttpRequest::class),
-            $cache,
-            $storeManager
-        );
+        return new SbpCookie($cookieManager, $metadataFactory, $cookieDomain);
     }
 
     protected function assertSent(array $expectedValues, CookieManager $cookieManager): void

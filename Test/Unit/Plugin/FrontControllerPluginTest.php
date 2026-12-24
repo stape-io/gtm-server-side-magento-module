@@ -143,7 +143,7 @@ class FrontControllerPluginTest extends SbpCookieTestCase
         return new FrontControllerPlugin(
             new SbpEndpoint(),
             $configProvider,
-            $this->createSbpCookie($configProvider, $cookieManager),
+            $this->createSbpCookie($cookieManager),
             $response
         );
     }

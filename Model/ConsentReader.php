@@ -68,7 +68,7 @@ class ConsentReader
     /**
      * Retrieve the script text
      *
-     * The page can come from a cache, so the text holds nothing about the visitor or the requested host.
+     * The page can come from a cache, so the text holds nothing about the visitor.
      *
      * @return string
      * @throws \Magento\Framework\Exception\FileSystemException
