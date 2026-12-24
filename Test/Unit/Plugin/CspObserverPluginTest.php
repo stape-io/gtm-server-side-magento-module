@@ -130,28 +130,6 @@ class CspObserverPluginTest extends TestCase
 
     private function collectScriptHashes(bool $active, ConsentReader $consentReader): array
     {
-        $this->execute($this->createPlugin($active, $consentReader), $this->createRequest('GET', '/'));
-
-        $hashes = [];
-        foreach ($this->collector->collect() as $policy) {
-            $this->assertSame('script-src', $policy->getId());
-            $hashes = array_merge($hashes, array_keys($policy->getHashes()));
-        }
-
-        return $hashes;
-    }
-
-    private function rendersCspHeader(HttpRequest $request): bool
-    {
-        return $this->execute($this->createPlugin(true, $this->createConsentReader(false)), $request);
-    }
-
-    private function createPlugin(bool $active, ConsentReader $consentReader): CspObserverPlugin
-    {
-        $configProvider = $this->createMock(ConfigProvider::class);
-        $configProvider->method('isActive')->willReturn($active);
-        $snippetProvider = $this->createMock(SnippetProvider::class);
-        $snippetProvider->method('getHtml')->willReturn(self::SNIPPET);
         $policyFactory = $this->mockGenerated(FetchPolicyFactory::class);
         $policyFactory->method('create')->willReturnCallback(function (array $data) {
             return new FetchPolicy(
@@ -166,6 +144,35 @@ class CspObserverPluginTest extends TestCase
                 $data['hashValues']
             );
         });
+        $plugin = $this->createPlugin($active, $consentReader, $policyFactory);
+        $this->execute($plugin, $this->createRequest('GET', '/'));
+
+        $hashes = [];
+        foreach ($this->collector->collect() as $policy) {
+            $this->assertSame('script-src', $policy->getId());
+            $hashes = array_merge($hashes, array_keys($policy->getHashes()));
+        }
+
+        return $hashes;
+    }
+
+    private function rendersCspHeader(HttpRequest $request): bool
+    {
+        $policyFactory = $this->mockGenerated(FetchPolicyFactory::class);
+        $plugin = $this->createPlugin(false, $this->createConsentReader(false), $policyFactory);
+
+        return $this->execute($plugin, $request);
+    }
+
+    private function createPlugin(
+        bool $active,
+        ConsentReader $consentReader,
+        FetchPolicyFactory $policyFactory
+    ): CspObserverPlugin {
+        $configProvider = $this->createMock(ConfigProvider::class);
+        $configProvider->method('isActive')->willReturn($active);
+        $snippetProvider = $this->createMock(SnippetProvider::class);
+        $snippetProvider->method('getHtml')->willReturn(self::SNIPPET);
 
         return new CspObserverPlugin(
             $configProvider,
