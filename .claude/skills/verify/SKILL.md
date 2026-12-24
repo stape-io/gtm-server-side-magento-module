@@ -73,6 +73,9 @@ Writes `<mode>.png` (full page), `<mode>.aria.yml`, `<mode>.datalayer.json` (eve
 with its page URL), `<mode>.scripts.json` (script requests) and `<mode>.cookies.json`, and prints the
 event names pushed. gtm.js from googletagmanager.com is answered with an empty script.
 
+`bin/consent.mjs` opens a page as a visitor, with or without Google Consent Mode, and prints what happens
+to `_sbp`; its recipe is **Consent on the page** in `features/cookie-keeper.md`.
+
 For a journey with several steps, write a scratch script in the evidence directory that imports
 `open`, `settle`, `adminLogin`, `addToCart` and `capture` from `drive.mjs` (an example is in
 `features/storefront-tracking.md`) and run it with `node "$DIR/<script>.mjs" "$DIR"`. Use Luma's
@@ -103,10 +106,12 @@ Everything goes under `.verify/runs/` (gitignored); `verify-env down` never touc
 - Capture the action and the resulting state: a capture before and after, plus the dataLayer pushes.
   A final screenshot alone proves nothing.
 - Check side effects next to what's visible: the sink's recorded request for a webhook,
-  `config:show` after a settings save, cookies for Cookie Keeper.
+  `config:show` after a settings save, the `Set-Cookie: _sbp` response header for Cookie Keeper
+  (browsers drop the cookie on `localhost`).
 - Assert whole events (the full push JSON): a field the module starts or stops sending is a
   behaviour change.
-- The only stand-ins: gtm.js answered empty, the sink in place of the merchant's server container.
+- The only stand-ins: gtm.js answered empty (`consent.mjs --gtm runs`: with a script that only reports that
+  it runs), the TCF banner of `consent.mjs --tcf`, the sink in place of the merchant's server container.
   Stape's API (Custom Loader snippet) and Stape containers (same-origin proxy) are real and need real
   identifiers or keys from env vars; without them those journeys are unreachable, not verified.
 - Report the doctor output, the Magento version, the commands and the evidence path.
@@ -134,8 +139,8 @@ save them first (`verify-env sink > "$DIR/sink.json"`).
 - The image is amd64 only. On Apple silicon it runs emulated: the first view of each page type
   takes 10–60 s while developer mode compiles. `drive.mjs` allows 3 minutes per navigation.
 - The store's base currency is EUR; sample prices are in EUR.
-- Hyvä storefronts (`view/frontend/templates/hyva`, `web/js/hyva`) are not covered: the image has
-  Luma only, and Hyvä needs a licence.
+- The image has Luma only. Hyvä is public on GitHub and needs no licence key: install it into the running
+  store with [`features/hyva.md`](features/hyva.md).
 - The image's own `exampleuser` admin account has an unknown password; use `verify`.
 - `node_modules` for `drive.mjs` lives in `bin/` and pins Playwright 1.64.0 (Chromium 1248). If its
   browser is missing, `npx --prefix .claude/skills/verify/bin playwright install chromium`; never run

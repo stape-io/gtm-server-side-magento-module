@@ -73,6 +73,15 @@ This feature is available only if you use <a href="https://stape.io/gtm-server-h
                     </depends>
                     <comment><![CDATA[Cookie Keeper is used to <a href="https://stape.io/blog/increase-first-party-cookie-lifetime-set-by-a-third-party-ip" target="_blank" rel="noopener noreferrer">prolong cookie lifetime</a> in Safari and other browsers with ITP. This option available only if you use <a href="https://stape.io/gtm-server-hosting" target="_blank" rel="noopener noreferrer">stape.io sGTM hosting</a> and set up <a href="https://stape.io/blog/increase-first-party-cookie-lifetime-set-by-a-third-party-ip#how-cookie-keeper-works" target="_blank" rel="noopener noreferrer">Cookie Keeper power up.</a>]]></comment>
                 </field>
+                <field id="wait_for_marketing_consent" showInDefault="1" showInStore="1" showInWebsite="1" sortOrder="70" translate="label" type="select">
+                    <label>Wait for marketing consent</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <depends>
+                        <field id="stape_gtm/general/cookie_keeper">1</field>
+                        <field id="stape_gtm/general/same_origin_active">0</field>
+                    </depends>
+                    <comment><![CDATA[Set the Cookie Keeper cookie (_sbp) only after Google Consent Mode grants ad_storage. If the visitor denies or withdraws this consent, _sbp is deleted. Needs a consent banner (CMP) that sends Google Consent Mode, for example <a href="https://stape.io/helpdesk/documentation/consent-management-platform-overview" target="_blank" rel="noopener noreferrer">Stape CMP</a> with Google Consent Mode v2 turned on. Magento's built-in cookie notice (Cookie Restriction Mode) doesn't send Google Consent Mode. On pages without Google Consent Mode, _sbp follows the page's IAB TCF consent banner, or is set as before if there is none.]]></comment>
+                </field>
             </group>
             <group id="datalayer" showInDefault="1" showInStore="1" showInWebsite="1" sortOrder="10" translate="label">
                 <label>Data Layer</label>
