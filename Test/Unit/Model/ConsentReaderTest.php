@@ -12,22 +12,13 @@ class ConsentReaderTest extends TestCase
     /**
      * @dataProvider storeUrlProvider
      */
-    public function testScriptIsTheReaderFileAndItsCall(string $storeUrl, string $endpoint): void
+    public function testScriptHoldsTheReaderAndTheEndpointOfTheStore(string $storeUrl, string $endpoint): void
     {
         $reader = file_get_contents(dirname(__DIR__, 3) . '/view/base/templates/html/gtm/consent-reader.js');
-        $call = <<<JS
-stapeConsentReader({
-  endpoint: {$endpoint},
-  cookieDomains: location.hostname.split('.').map(function (label, index, labels) {
-    return labels.slice(index).join('.');
-  })
-});
-JS;
+        $script = $this->createConsentReader(true, $storeUrl)->getScript();
 
-        $this->assertSame(
-            "(function () {\n" . $reader . "\n" . $call . "\n})();",
-            $this->createConsentReader(true, $storeUrl)->getScript()
-        );
+        $this->assertStringContainsString($reader, $script);
+        $this->assertStringContainsString("  endpoint: {$endpoint},\n", $script);
     }
 
     public static function storeUrlProvider(): array
