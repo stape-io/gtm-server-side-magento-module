@@ -168,41 +168,78 @@ define([
     }
 
     /**
-     * Customizing logic to push info into datalayer
+     * Shopper's contact data
+     *
+     * @returns {Object}
      */
+    function getUserData() {
+        let address = quote.billingAddress();
+        const customer = customerData.get('customer')();
+        if (!quote.isVirtual()) {
+            address = Object.assign({...address}, quote.shippingAddress());
+        }
+
+        return {
+            first_name: address.firstname,
+            last_name: address.lastname,
+            email: address.email || customer?.email || quote.guestEmail,
+            phone: address.telephone,
+            country: address.countryId,
+            region: address.region,
+            city: address.city,
+            street: address.street.join(', '),
+            zip: address.postcode,
+            customer_id: quote.customer_id,
+        };
+    }
+
+    /**
+     * Build the payment_info event
+     *
+     * @param {Object} config settings the datalayer component shares
+     * @returns {Object}
+     */
+    function getPaymentInfoEvent(config) {
+        const cartData = customerData.get('cart')();
+
+        return {
+            event: 'payment_info' + config.stapeEventSuffix,
+            ecomm_pagetype: 'basket',
+            ...(config.userDataEnabled && { user_data: getUserData() }),
+            ecommerce: {
+                cart_state: getCartState(),
+                currency: currencyCode(cartData),
+                cart_total: toMoney(cartValue(cartData)),
+                cart_quantity: quote.totals().items_qty,
+                value: toMoney(cartValue(cartData)),
+                items: prepareItems()
+            }
+        };
+    }
+
+    /**
+     * Push payment_info, unless the page has no datalayer component: Magento
+     * renders it only while the module and ecommerce events are on.
+     */
+    function pushPaymentInfo() {
+        const config = window.dataLayerConfig;
+        if (!config) {
+            return;
+        }
+
+        try {
+            const event = getPaymentInfoEvent(config);
+            window.dataLayer.push({ecommerce: null});
+            window.dataLayer.push(event);
+        } catch (e) {
+            console.error('Could not trigger `payment_info` datalayer event.', e);
+        }
+    }
+
     return function(setPaymentInformation) {
         return wrapper.wrap(setPaymentInformation, function(originalAction, messageContainer, paymentData, skipBilling) {
             return originalAction(messageContainer, paymentData, skipBilling).then(function(response) {
-                let address = quote.billingAddress();
-                const customer = customerData.get('customer')();
-                if (!quote.isVirtual()) {
-                    address = Object.assign({...address}, quote.shippingAddress());
-                }
-                window.dataLayer.push({ecommerce: null});
-                window.dataLayer.push({
-                    event: 'payment_info' + window?.dataLayerConfig?.stapeEventSuffix || '',
-                    ecomm_pagetype: 'basket',
-                    user_data: {
-                        first_name: address.firstname,
-                        last_name: address.lastname,
-                        email: address.email || customer?.email || quote.guestEmail,
-                        phone: address.telephone,
-                        country: address.countryId,
-                        region: address.region,
-                        city: address.city,
-                        street: address.street.join(', '),
-                        zip: address.postcode,
-                        customer_id: quote.customer_id,
-                    },
-                    ecommerce: {
-                        cart_state: getCartState(),
-                        currency: currencyCode(customerData.get('cart')()),
-                        cart_total: toMoney(cartValue(customerData.get('cart')())),
-                        cart_quantity: quote.totals().items_qty,
-                        value: toMoney(cartValue(customerData.get('cart')())),
-                        items: prepareItems()
-                    }
-                })
+                pushPaymentInfo();
                 return response;
             });
         });
