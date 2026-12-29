@@ -167,11 +167,6 @@ define([
         }
     }
 
-    /**
-     * Shopper's contact data
-     *
-     * @returns {Object}
-     */
     function getUserData() {
         let address = quote.billingAddress();
         const customer = customerData.get('customer')();
@@ -193,13 +188,8 @@ define([
         };
     }
 
-    /**
-     * Build the payment_info event
-     *
-     * @param {Object} config settings the datalayer component shares
-     * @returns {Object}
-     */
-    function getPaymentInfoEvent(config) {
+    function getPaymentInfoEvent() {
+        const config = window.dataLayerConfig;
         const cartData = customerData.get('cart')();
 
         return {
@@ -217,18 +207,17 @@ define([
         };
     }
 
-    /**
-     * Push payment_info, unless the page has no datalayer component: Magento
-     * renders it only while the module and ecommerce events are on.
-     */
+    function isDataLayerEnabled() {
+        return window.dataLayerConfig !== undefined;
+    }
+
     function pushPaymentInfo() {
-        const config = window.dataLayerConfig;
-        if (!config) {
+        if (!isDataLayerEnabled()) {
             return;
         }
 
         try {
-            const event = getPaymentInfoEvent(config);
+            const event = getPaymentInfoEvent();
             window.dataLayer.push({ecommerce: null});
             window.dataLayer.push(event);
         } catch (e) {

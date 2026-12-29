@@ -53,7 +53,6 @@ const modules = {
 
 const eventsOn = { stapeEventSuffix: '_stape', userDataEnabled: true, useDisplayCurrency: false };
 
-/** Submits the payment step on a page holding `window`; resolves with what the checkout gets back. */
 function submitPayment(window) {
     let mixin;
     const define = (names, factory) => {
