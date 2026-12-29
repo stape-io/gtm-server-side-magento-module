@@ -85,6 +85,12 @@ The unit tests under `Test/Unit` run in the store container; PHPUnit options pas
 .claude/skills/verify/bin/verify-env phpunit --testdox
 ```
 
+The storefront script tests under `Test/Js` need only Node, no store:
+
+```sh
+node --test Test/Js/*.test.mjs
+```
+
 Side-channel reads (second views of state, never the action itself):
 
 ```sh

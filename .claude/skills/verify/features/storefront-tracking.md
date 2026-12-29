@@ -15,7 +15,7 @@ along in `user_data`.
 - `remove-from-cart` `remove_from_cart_stape` when a line leaves the cart (mini cart or cart page).
 - `view-cart` `view_cart_stape` on `/checkout/cart/`.
 - `begin-checkout` `begin_checkout_stape` on `/checkout/`.
-- `payment-info` `payment_info_stape` when the payment step is submitted, with the billing/shipping person in `user_data`.
+- `payment-info` `payment_info_stape` when a payment method is selected, and again when a method that saves the payment details first (PayPal Express) is submitted. The billing/shipping person is in `user_data` while the user data setting is on.
 - `purchase` `purchase_stape` on the order success page.
 - `user-data` `user_data` (email, first_name, last_name, customer_id) on events while logged in and the setting is on.
 - `suffix-off` without the suffix, the same events go out with plain names (`view_item`, ...).
@@ -53,6 +53,12 @@ Preconditions:
   Zip/Postal Code, Phone Number), pick the Flat Rate method, **Next**, **Place Order**, wait for
   `/checkout/onepage/success/`, capture. Expect `begin_checkout_stape`, `payment_info_stape`, then
   `purchase_stape` with `ecommerce.transaction_id` equal to the order number on the page.
+- **PayPal redirect.** Enable it with placeholder values: `verify-env magento config:set <path> <value>` for
+  `payment/paypal_express/active` 1, `payment/paypal_express/in_context` 0, `paypal/wpp/sandbox_flag` 1,
+  `paypal/general/merchant_country` US, `paypal/general/business_account`, and `paypal/wpp/api_username`,
+  `api_password`, `api_signature`; then `verify-env magento cache:flush`. Route `**/paypal/express/start/**` to a stub
+  page in the script, so the store never calls PayPal, choose **PayPal Express Checkout**, press
+  **Continue to PayPal** and expect the browser to open that URL.
 - **Proof** is the capture after the action (screenshot showing the page plus `datalayer.json`),
   asserted on the whole push, not just its name.
 
