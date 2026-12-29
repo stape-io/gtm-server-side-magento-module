@@ -53,12 +53,12 @@ const modules = {
 
 const eventsOn = { stapeEventSuffix: '_stape', userDataEnabled: true, useDisplayCurrency: false };
 
-function submitPayment(window) {
+function submitPayment(window, console = globalThis.console) {
     let mixin;
     const define = (names, factory) => {
         mixin = factory(...names.map((name) => modules[name]));
     };
-    new Function('define', 'window', 'console', source)(define, window, { error() {} });
+    new Function('define', 'window', 'console', source)(define, window, console);
 
     return mixin(() => Promise.resolve('saved'))({}, { method: 'paypal_express' }, false);
 }
@@ -150,11 +150,13 @@ test('uses the plain event name when the suffix is off', async () => {
     assert.equal(window.dataLayer[1].event, 'payment_info');
 });
 
-test('an error while building the event does not stop the payment', async () => {
+test('logs an error in the event and lets the payment go on', async () => {
     const window = {
         dataLayer: { push() { throw new Error('broken tag'); } },
         dataLayerConfig: eventsOn,
     };
+    const logged = [];
 
-    assert.equal(await submitPayment(window), 'saved');
+    assert.equal(await submitPayment(window, { error: (...args) => logged.push(args) }), 'saved');
+    assert.equal(logged[0][1].message, 'broken tag');
 });

@@ -115,6 +115,7 @@ Everything goes under `.verify/runs/` (gitignored); `verify-env down` never touc
 - The only stand-ins: gtm.js answered empty, the sink in place of the merchant's server container.
   Stape's API (Custom Loader snippet) and Stape containers (same-origin proxy) are real and need real
   identifiers or keys from env vars; without them those journeys are unreachable, not verified.
+  A PayPal journey also answers the browser's request for the store's PayPal start URL with a stub.
 - Report the doctor output, the Magento version, the commands and the evidence path.
 
 ## Cleanup

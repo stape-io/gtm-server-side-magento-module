@@ -59,6 +59,7 @@ Preconditions:
   `api_password`, `api_signature`; then `verify-env magento cache:flush`. Route `**/paypal/express/start/**` to a stub
   page in the script, so the store never calls PayPal, choose **PayPal Express Checkout**, press
   **Continue to PayPal** and expect the browser to open that URL.
+  Restore: `payment/paypal_express/active` 0 and `verify-env magento cache:flush`.
 - **Proof** is the capture after the action (screenshot showing the page plus `datalayer.json`),
   asserted on the whole push, not just its name.
 
