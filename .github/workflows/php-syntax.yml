@@ -1,0 +1,20 @@
+name: PHP syntax
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  php-7-4:
+    name: PHP 7.4
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check every PHP file
+        run: |
+          docker run --rm -v "$PWD:/module:ro" -w /module php:7.4-cli-alpine sh -c \
+            'find . -name "*.php" -o -name "*.phtml" | xargs -n1 sh -c "php -l \$0 || exit 1"'

@@ -61,7 +61,7 @@ before trusting any result. Never drive a store whose doctor fails or that `veri
 
 ## Drive
 
-`bin/drive.mjs` (Playwright, Chromium) is the harness; there is no test suite in this repo.
+`bin/drive.mjs` (Playwright, Chromium) is the harness.
 
 ```sh
 DIR=$(.claude/skills/verify/bin/verify-env evidence tracking-view-item)
@@ -78,6 +78,18 @@ For a journey with several steps, write a scratch script in the evidence directo
 `features/storefront-tracking.md`) and run it with `node "$DIR/<script>.mjs" "$DIR"`. Use Luma's
 ARIA roles and names (`getByRole('button', { name: 'Add to Cart' })`) and admin field labels
 (`getByLabel('Web Google Tag Manager ID')`), never coordinates.
+
+The unit tests under `Test/Unit` run in the store container; PHPUnit options pass through:
+
+```sh
+.claude/skills/verify/bin/verify-env phpunit --testdox
+```
+
+The storefront script tests under `Test/Js` need only Node, no store:
+
+```sh
+node --test Test/Js/*.test.mjs
+```
 
 Side-channel reads (second views of state, never the action itself):
 
@@ -103,6 +115,7 @@ Everything goes under `.verify/runs/` (gitignored); `verify-env down` never touc
 - The only stand-ins: gtm.js answered empty, the sink in place of the merchant's server container.
   Stape's API (Custom Loader snippet) and Stape containers (same-origin proxy) are real and need real
   identifiers or keys from env vars; without them those journeys are unreachable, not verified.
+  A PayPal journey also answers the browser's request for the store's PayPal start URL with a stub.
 - Report the doctor output, the Magento version, the commands and the evidence path.
 
 ## Cleanup

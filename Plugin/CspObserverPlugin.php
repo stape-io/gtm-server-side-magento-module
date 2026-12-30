@@ -84,7 +84,7 @@ class CspObserverPlugin
      */
     public function aroundExecute(ObserverInterface $subject, callable $proceed, $observer)
     {
-        if ($this->proxyContext->isActive()) {
+        if ($this->proxyContext->isActive($observer->getEvent()->getData('request'))) {
             return;
         }
 

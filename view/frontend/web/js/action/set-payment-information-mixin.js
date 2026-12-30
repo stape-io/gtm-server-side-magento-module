@@ -167,42 +167,68 @@ define([
         }
     }
 
-    /**
-     * Customizing logic to push info into datalayer
-     */
+    function getUserData() {
+        let address = quote.billingAddress();
+        const customer = customerData.get('customer')();
+        if (!quote.isVirtual()) {
+            address = Object.assign({...address}, quote.shippingAddress());
+        }
+
+        return {
+            first_name: address.firstname,
+            last_name: address.lastname,
+            email: address.email || customer?.email || quote.guestEmail,
+            phone: address.telephone,
+            country: address.countryId,
+            region: address.region,
+            city: address.city,
+            street: address.street.join(', '),
+            zip: address.postcode,
+            customer_id: quote.customer_id,
+        };
+    }
+
+    function getPaymentInfoEvent() {
+        const config = window.dataLayerConfig;
+        const cartData = customerData.get('cart')();
+
+        return {
+            event: 'payment_info' + config.stapeEventSuffix,
+            ecomm_pagetype: 'basket',
+            ...(config.userDataEnabled && { user_data: getUserData() }),
+            ecommerce: {
+                cart_state: getCartState(),
+                currency: currencyCode(cartData),
+                cart_total: toMoney(cartValue(cartData)),
+                cart_quantity: quote.totals().items_qty,
+                value: toMoney(cartValue(cartData)),
+                items: prepareItems()
+            }
+        };
+    }
+
+    function isDataLayerEnabled() {
+        return window.dataLayerConfig !== undefined;
+    }
+
+    function pushPaymentInfo() {
+        if (!isDataLayerEnabled()) {
+            return;
+        }
+
+        try {
+            const event = getPaymentInfoEvent();
+            window.dataLayer.push({ecommerce: null});
+            window.dataLayer.push(event);
+        } catch (e) {
+            console.error('Could not trigger `payment_info` datalayer event.', e);
+        }
+    }
+
     return function(setPaymentInformation) {
         return wrapper.wrap(setPaymentInformation, function(originalAction, messageContainer, paymentData, skipBilling) {
             return originalAction(messageContainer, paymentData, skipBilling).then(function(response) {
-                let address = quote.billingAddress();
-                const customer = customerData.get('customer')();
-                if (!quote.isVirtual()) {
-                    address = Object.assign({...address}, quote.shippingAddress());
-                }
-                window.dataLayer.push({ecommerce: null});
-                window.dataLayer.push({
-                    event: 'payment_info' + window?.dataLayerConfig?.stapeEventSuffix || '',
-                    ecomm_pagetype: 'basket',
-                    user_data: {
-                        first_name: address.firstname,
-                        last_name: address.lastname,
-                        email: address.email || customer?.email || quote.guestEmail,
-                        phone: address.telephone,
-                        country: address.countryId,
-                        region: address.region,
-                        city: address.city,
-                        street: address.street.join(', '),
-                        zip: address.postcode,
-                        customer_id: quote.customer_id,
-                    },
-                    ecommerce: {
-                        cart_state: getCartState(),
-                        currency: currencyCode(customerData.get('cart')()),
-                        cart_total: toMoney(cartValue(customerData.get('cart')())),
-                        cart_quantity: quote.totals().items_qty,
-                        value: toMoney(cartValue(customerData.get('cart')())),
-                        items: prepareItems()
-                    }
-                })
+                pushPaymentInfo();
                 return response;
             });
         });
