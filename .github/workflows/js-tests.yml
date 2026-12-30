@@ -1,0 +1,21 @@
+name: JavaScript tests
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  node:
+    name: Storefront scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Run the tests
+        run: node --test Test/Js/*.test.mjs
