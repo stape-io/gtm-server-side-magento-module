@@ -1,0 +1,124 @@
+<?php
+
+namespace Stape\Gtm\Model;
+
+use Magento\Framework\Filesystem\Driver\File;
+use Magento\Framework\Module\Dir;
+use Magento\Framework\Module\Dir\Reader as ModuleDirReader;
+use Magento\Framework\UrlInterface;
+use Psr\Http\Message\UriFactoryInterface;
+
+class ConsentReader
+{
+    private const FILE = 'base/templates/html/gtm/consent-reader.js';
+
+    /**
+     * @var ConfigProvider $configProvider
+     */
+    private $configProvider;
+
+    /**
+     * @var ModuleDirReader $moduleDirReader
+     */
+    private $moduleDirReader;
+
+    /**
+     * @var File $file
+     */
+    private $file;
+
+    /**
+     * @var UrlInterface $urlBuilder
+     */
+    private $urlBuilder;
+
+    /**
+     * @var UriFactoryInterface $uriFactory
+     */
+    private $uriFactory;
+
+    /**
+     * @var string|null $script
+     */
+    private $script;
+
+    /**
+     * Define class dependencies
+     *
+     * @param ConfigProvider $configProvider
+     * @param ModuleDirReader $moduleDirReader
+     * @param File $file
+     * @param UrlInterface $urlBuilder
+     * @param UriFactoryInterface $uriFactory
+     */
+    public function __construct(
+        ConfigProvider $configProvider,
+        ModuleDirReader $moduleDirReader,
+        File $file,
+        UrlInterface $urlBuilder,
+        UriFactoryInterface $uriFactory
+    ) {
+        $this->configProvider = $configProvider;
+        $this->moduleDirReader = $moduleDirReader;
+        $this->file = $file;
+        $this->urlBuilder = $urlBuilder;
+        $this->uriFactory = $uriFactory;
+    }
+
+    /**
+     * Retrieve the script text
+     *
+     * The page can come from a cache, so the text holds nothing about the visitor.
+     *
+     * @return string
+     * @throws \Magento\Framework\Exception\FileSystemException
+     */
+    public function getScript()
+    {
+        if (!$this->configProvider->waitsForMarketingConsent()) {
+            return '';
+        }
+
+        if ($this->script === null) {
+            $this->script = $this->buildScript();
+        }
+
+        return $this->script;
+    }
+
+    /**
+     * Build the script text
+     *
+     * @return string
+     * @throws \Magento\Framework\Exception\FileSystemException
+     */
+    private function buildScript()
+    {
+        $reader = $this->file->fileGetContents(
+            $this->moduleDirReader->getModuleDir(Dir::MODULE_VIEW_DIR, 'Stape_Gtm') . '/' . self::FILE
+        );
+        $endpoint = json_encode($this->getEndpointPath(), JSON_HEX_TAG);
+
+        return <<<JS
+(function () {
+{$reader}
+stapeConsentReader({
+  endpoint: {$endpoint},
+  cookieDomains: location.hostname.split('.').map(function (label, index, labels) {
+    return labels.slice(index).join('.');
+  })
+});
+})();
+JS;
+    }
+
+    /**
+     * Retrieve the endpoint's path on the host of the page
+     *
+     * @return string
+     */
+    private function getEndpointPath()
+    {
+        return $this->uriFactory->createUri($this->urlBuilder->getDirectUrl(SbpEndpoint::PATH))->getPath();
+    }
+}

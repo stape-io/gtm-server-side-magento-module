@@ -1,0 +1,40 @@
+<?php
+
+namespace Stape\Gtm\Test\Unit\Model;
+
+use PHPUnit\Framework\TestCase;
+use Stape\Gtm\Test\Unit\CreatesConsentReader;
+
+class ConsentReaderTest extends TestCase
+{
+    use CreatesConsentReader;
+
+    /**
+     * @dataProvider storeUrlProvider
+     */
+    public function testScriptHoldsTheReaderAndTheEndpointOfTheStore(string $storeUrl, string $endpoint): void
+    {
+        $reader = file_get_contents(dirname(__DIR__, 3) . '/view/base/templates/html/gtm/consent-reader.js');
+        $script = $this->createConsentReader(true, $storeUrl)->getScript();
+
+        $this->assertStringContainsString($reader, $script);
+        $this->assertStringContainsString("  endpoint: {$endpoint},\n", $script);
+    }
+
+    public static function storeUrlProvider(): array
+    {
+        return [
+            'domain root' => ['https://shop.example.com/', '"\/stape_keeper\/id\/create"'],
+            'port' => ['https://shop.example.com:8443/', '"\/stape_keeper\/id\/create"'],
+            'subfolder, index.php and store code' => [
+                'https://example.com/shop/index.php/second_store/',
+                '"\/shop\/index.php\/second_store\/stape_keeper\/id\/create"',
+            ],
+        ];
+    }
+
+    public function testNoScriptWhenNotWaiting(): void
+    {
+        $this->assertSame('', $this->createConsentReader(false)->getScript());
+    }
+}

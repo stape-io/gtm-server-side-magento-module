@@ -4,20 +4,18 @@ namespace Stape\Gtm\Test\Unit\Plugin;
 
 use GuzzleHttp\ClientFactory;
 use Magento\Csp\Model\Collector\DynamicCollector;
+use Magento\Csp\Model\Collector\FetchPolicyMerger;
+use Magento\Csp\Model\Policy\FetchPolicy;
 use Magento\Csp\Model\Policy\FetchPolicyFactory;
 use Magento\Framework\App\Request\Http as HttpRequest;
-use Magento\Framework\App\Request\PathInfo;
-use Magento\Framework\App\Request\PathInfoProcessorInterface;
-use Magento\Framework\App\Route\ConfigInterface as RouteConfig;
 use Magento\Framework\Controller\Result\RawFactory;
 use Magento\Framework\Escaper;
 use Magento\Framework\Event;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
-use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Session\Config\ConfigInterface as SessionConfig;
-use Magento\Framework\Stdlib\Cookie\CookieReaderInterface;
-use Magento\Framework\Stdlib\StringUtils;
+use Magento\Framework\View\Helper\SecureHtmlRender\HtmlRenderer;
+use Magento\Framework\View\Helper\SecureHtmlRender\TagData;
 use Magento\Store\Model\StoreManagerInterface;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -25,46 +23,71 @@ use Psr\Http\Message\UriFactoryInterface;
 use Psr\Log\LoggerInterface;
 use Stape\Gtm\Controller\SameOrigin\Proxy;
 use Stape\Gtm\Model\ConfigProvider;
+use Stape\Gtm\Model\ConsentReader;
 use Stape\Gtm\Model\SameOrigin\BasePath;
 use Stape\Gtm\Model\SameOrigin\ClientIp;
 use Stape\Gtm\Model\SameOrigin\ProxyContext;
 use Stape\Gtm\Model\SameOrigin\ServiceWorkerPatch;
 use Stape\Gtm\Model\SnippetProvider;
 use Stape\Gtm\Plugin\CspObserverPlugin;
+use Stape\Gtm\Test\Unit\CreatesConsentReader;
+use Stape\Gtm\Test\Unit\CreatesRequest;
 
 class CspObserverPluginTest extends TestCase
 {
+    use CreatesConsentReader;
+    use CreatesRequest;
+
+    private const SNIPPET = "<script>\nloader();\n</script><script src=\"https://example.com/a.js\"></script>";
+    private const SNIPPET_HASH = '6ijz+jYcwbdPRGsZ8G99BBXh272ZdxXuvy3/PugeDfY=';
+
     /**
      * @var ProxyContext
      */
     private $proxyContext;
 
     /**
-     * @var CspObserverPlugin
+     * @var DynamicCollector
      */
-    private $plugin;
+    private $collector;
 
     protected function setUp(): void
     {
         $this->proxyContext = new ProxyContext();
-        $this->plugin = new CspObserverPlugin(
-            $this->createMock(ConfigProvider::class),
-            $this->mockGenerated(FetchPolicyFactory::class),
-            $this->createMock(DynamicCollector::class),
-            $this->createMock(StoreManagerInterface::class),
-            $this->createMock(SnippetProvider::class),
-            $this->proxyContext
+        $this->collector = new DynamicCollector(new FetchPolicyMerger());
+    }
+
+    public function testAllowsTheConsentReaderByTheHashOfThePrintedText(): void
+    {
+        $consentReader = $this->createConsentReader(true);
+        $html = (new HtmlRenderer(new Escaper()))
+            ->renderTag(new TagData('script', [], $consentReader->getScript(), false));
+        $this->assertSame(1, preg_match('/^<script>(.*)<\/script>$/s', $html, $printed));
+
+        $this->assertSame(
+            [self::SNIPPET_HASH, base64_encode(hash('sha256', $printed[1], true))],
+            $this->collectScriptHashes(true, $consentReader)
         );
+    }
+
+    public function testAllowsOnlyTheSnippetWhenNotWaiting(): void
+    {
+        $this->assertSame([self::SNIPPET_HASH], $this->collectScriptHashes(true, $this->createConsentReader(false)));
+    }
+
+    public function testAddsNothingWhenTheModuleIsOff(): void
+    {
+        $this->assertSame([], $this->collectScriptHashes(false, $this->createConsentReader(false)));
     }
 
     public function testPageKeepsCspHeader(): void
     {
-        $this->assertTrue($this->rendersCspHeader($this->createRequest()));
+        $this->assertTrue($this->rendersCspHeader($this->createRequest('GET', '/')));
     }
 
     public function testProxiedRequestGetsNoCspHeader(): void
     {
-        $request = $this->createRequest();
+        $request = $this->createRequest('GET', '/');
         $this->failProxying($request);
 
         $this->assertFalse($this->rendersCspHeader($request));
@@ -72,14 +95,14 @@ class CspObserverPluginTest extends TestCase
 
     public function testPageAfterFailedProxiedRequestKeepsCspHeader(): void
     {
-        $this->failProxying($this->createRequest());
+        $this->failProxying($this->createRequest('GET', '/'));
 
-        $this->assertTrue($this->rendersCspHeader($this->createRequest()));
+        $this->assertTrue($this->rendersCspHeader($this->createRequest('GET', '/')));
     }
 
     public function testPageOnReusedRequestObjectKeepsCspHeader(): void
     {
-        $request = $this->createRequest();
+        $request = $this->createRequest('GET', '/');
         if (!method_exists($request, '_resetState')) {
             $this->markTestSkipped('Magento reuses the request object since 2.4.7');
         }
@@ -91,12 +114,12 @@ class CspObserverPluginTest extends TestCase
 
     public function testVisitorCannotRemoveCspHeader(): void
     {
-        $proxied = $this->createRequest();
+        $proxied = $this->createRequest('GET', '/');
         $this->failProxying($proxied);
         $marks = $proxied->getMetadata();
         $this->assertNotEmpty($marks);
 
-        $request = $this->createRequest($marks);
+        $request = $this->createRequest('GET', '/', $marks);
         $request->setParams($marks);
         $request->setQueryValue($marks);
         $request->setPostValue($marks);
@@ -105,10 +128,67 @@ class CspObserverPluginTest extends TestCase
         $this->assertTrue($this->rendersCspHeader($request));
     }
 
+    private function collectScriptHashes(bool $active, ConsentReader $consentReader): array
+    {
+        $policyFactory = $this->mockGenerated(FetchPolicyFactory::class);
+        $policyFactory->method('create')->willReturnCallback(function (array $data) {
+            return new FetchPolicy(
+                $data['id'],
+                $data['noneAllowed'],
+                [],
+                [],
+                false,
+                false,
+                false,
+                [],
+                $data['hashValues']
+            );
+        });
+        $plugin = $this->createPlugin($active, $consentReader, $policyFactory);
+        $this->execute($plugin, $this->createRequest('GET', '/'));
+
+        $hashes = [];
+        foreach ($this->collector->collect() as $policy) {
+            $this->assertSame('script-src', $policy->getId());
+            $hashes = array_merge($hashes, array_keys($policy->getHashes()));
+        }
+
+        return $hashes;
+    }
+
     private function rendersCspHeader(HttpRequest $request): bool
     {
+        $policyFactory = $this->mockGenerated(FetchPolicyFactory::class);
+        $plugin = $this->createPlugin(false, $this->createConsentReader(false), $policyFactory);
+
+        return $this->execute($plugin, $request);
+    }
+
+    private function createPlugin(
+        bool $active,
+        ConsentReader $consentReader,
+        FetchPolicyFactory $policyFactory
+    ): CspObserverPlugin {
+        $configProvider = $this->createMock(ConfigProvider::class);
+        $configProvider->method('isActive')->willReturn($active);
+        $snippetProvider = $this->createMock(SnippetProvider::class);
+        $snippetProvider->method('getHtml')->willReturn(self::SNIPPET);
+
+        return new CspObserverPlugin(
+            $configProvider,
+            $policyFactory,
+            $this->collector,
+            $this->createMock(StoreManagerInterface::class),
+            $snippetProvider,
+            $this->proxyContext,
+            $consentReader
+        );
+    }
+
+    private function execute(CspObserverPlugin $plugin, HttpRequest $request): bool
+    {
         $rendered = false;
-        $this->plugin->aroundExecute(
+        $plugin->aroundExecute(
             $this->createMock(ObserverInterface::class),
             function () use (&$rendered) {
                 $rendered = true;
@@ -147,27 +227,6 @@ class CspObserverPluginTest extends TestCase
         } catch (\RuntimeException $e) {
             $this->assertSame($failure, $e);
         }
-    }
-
-    private function createRequest(array $cookies = []): HttpRequest
-    {
-        $cookieReader = $this->createMock(CookieReaderInterface::class);
-        $cookieReader->method('getCookie')->willReturnCallback(
-            function ($name, $default = null) use ($cookies) {
-                return $cookies[$name] ?? $default;
-            }
-        );
-
-        return new HttpRequest(
-            $cookieReader,
-            new StringUtils(),
-            $this->createMock(RouteConfig::class),
-            $this->createMock(PathInfoProcessorInterface::class),
-            $this->createMock(ObjectManagerInterface::class),
-            null,
-            [],
-            new PathInfo()
-        );
     }
 
     private function mockGenerated(string $className): MockObject

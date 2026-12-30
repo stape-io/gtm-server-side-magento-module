@@ -11,7 +11,8 @@ Loader reads to restore the visitor's identity in Safari.
 - `loader-default` snippet requesting `https://www.googletagmanager.com/gtm.js?id=<web GTM ID>`.
 - `loader-custom-domain` the same snippet, served from **Custom Domain**.
 - `loader-custom-loader` the Stape Custom Loader snippet (`<domain>/<identifier>.js?...`) when **Custom Loader** is set.
-- `cookie-keeper` the `_sbp` cookie set on storefront responses while Cookie Keeper is on; removed when it is turned off.
+- `cookie-keeper` the `_sbp` cookie set on storefront responses while Cookie Keeper is on; removed when it is turned
+  off. With **Wait for marketing consent** on, see [Cookie Keeper](./cookie-keeper.md).
 - `loader-off` no snippet and no dataLayer bootstrap while the module is inactive or the ID is empty.
 
 ## How to get to it (user POV)
@@ -32,12 +33,13 @@ Preconditions:
 - **Custom domain / Custom Loader / Cookie Keeper.** Change the fields on the settings page
   (`node $V/drive.mjs admin admin/admin/system_config/edit/section/stape_gtm/ --out "$DIR"` shows it;
   a scratch script fills `Custom Domain` with `https://sgtm.example.test` and saves), then capture
-  `/` again: `scripts.json` shows the request to the custom domain, `cookies.json` the `_sbp` cookie.
+  `/` again: `scripts.json` shows the request to the custom domain. With Cookie Keeper on,
+  `curl -s -o /dev/null -D - http://localhost:<port>/ | grep -i '^set-cookie: _sbp'` shows the cookie.
   Restore the fields to empty / No afterwards.
 - **Module off.** Set **Active** to No on the settings page and capture `/`: no `gtm.js` request,
   no `Stape_Gtm/js/datalayer` in the page.
-- **Proof** is `scripts.json` (the loader URL requested) plus `cookies.json` for Cookie Keeper and
-  the screenshot of the saved settings page.
+- **Proof** is `scripts.json` (the loader URL requested) plus the `Set-Cookie: _sbp` header for Cookie
+  Keeper and the screenshot of the saved settings page.
 
 ## Gotchas
 
@@ -50,5 +52,9 @@ Preconditions:
   the configured identifier and stores it (`stape_gtm/general/gtm_snippet`); without a reachable
   Stape API or with a made-up identifier the stored snippet is empty and the default loader renders.
   A real Custom Loader journey needs a real Stape container identifier.
-- Full page cache is on: after a settings save the admin flushes the affected caches, but a
-  `config:set` from the CLI needs `verify-env magento cache:flush`.
+- On `localhost` the `_sbp` domain is `.`, so browsers drop the cookie and `cookies.json` never holds
+  it. Read it from the response headers, or give the store a real-looking base URL (**Consent on the page** in
+  [Cookie Keeper](./cookie-keeper.md)).
+- Full page cache is on. A settings save only marks Page Cache as invalidated (System > Cache Management) and
+  the old pages are served until it is refreshed; after a save or a `config:set`, run
+  `verify-env magento cache:flush`.
